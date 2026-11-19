@@ -40,26 +40,27 @@ bool RssLeakTracker::TryTrack(pid_t pid, int32_t rssThreshold, const TelemetryLe
 }
 
 void RssLeakTracker::SubmitLoopDetect(pid_t pid, int32_t rssThreshold,
-                                      const TelemetryLeakInfo& telemetryInfo, RssGrayType grayType)
+                                      const TelemetryLeakInfo& telemetryInfo,
+                                      RssTelemetryStrategy* strategy)
 {
     // Capture by value: pid/rssThreshold/telemetryInfo are small; `this` is
     // safe because the tracker is owned by the singleton handler and outlives
     // the task (NotifyProcessDied only erases map entries, never destroys the
-    // tracker).
-    std::string taskName = "RssLeakLoopDetect-";
-    taskName += std::to_string(grayType);
-    ffrt::submit([this, pid, rssThreshold, telemetryInfo, grayType] {
-        LoopDetect(pid, rssThreshold, telemetryInfo, grayType);
-        }, {}, {}, {ffrt::task_attr().name(taskName.c_str())});
+    // tracker). The strategy pointer is safe for the same reason: strategies
+    // are singletons owned by their handlers.
+    ffrt::submit([this, pid, rssThreshold, telemetryInfo, strategy] {
+        LoopDetect(pid, rssThreshold, telemetryInfo, strategy);
+        }, {}, {}, {ffrt::task_attr().name("RssLeakLoopDetect")});
 }
 
 bool RssLeakTracker::TrackAndSubmit(pid_t pid, int32_t rssThreshold,
-                                    const TelemetryLeakInfo& telemetryInfo, RssGrayType grayType)
+                                    const TelemetryLeakInfo& telemetryInfo,
+                                    RssTelemetryStrategy* strategy)
 {
     if (!TryTrack(pid, rssThreshold, telemetryInfo)) {
         return false;
     }
-    SubmitLoopDetect(pid, rssThreshold, telemetryInfo, grayType);
+    SubmitLoopDetect(pid, rssThreshold, telemetryInfo, strategy);
     return true;
 }
 
@@ -80,39 +81,11 @@ void RssLeakTracker::RemoveFromTracking(pid_t pid)
     trackingMap_.erase(pid);
 }
 
-bool RssLeakTracker::TriggerByGrayType(pid_t pid, int32_t rssThreshold,
-                                       const TelemetryLeakInfo& telemetryInfo, RssGrayType grayType)
-{
-    switch (grayType) {
-        case RANDOM_GRAY:
-            return RssLeakCommon::TriggerRandomTelemetry(pid, rssThreshold, telemetryInfo);
-        case SYSTEM_GRAY: {
-            std::string bundleName;
-            if (RssLeakCommon::CheckSubLeakOverThreshold(pid, telemetryInfo, bundleName)) {
-                RssLeakCommon::TriggerSystemTelemetry(pid, telemetryInfo, bundleName);
-                return true;
-            }
-            return false;
-        }
-        case APP_GRAY: {
-            std::string bundleName;
-            if (RssLeakCommon::CheckSubLeakOverThreshold(pid, telemetryInfo, bundleName)) {
-                RssLeakCommon::TriggerAppTelemetry(pid, bundleName, telemetryInfo);
-                return true;
-            }
-            return false;
-        }
-        default:
-            return false;
-    }
-}
-
 void RssLeakTracker::LoopDetect(pid_t pid, int32_t rssThreshold, const TelemetryLeakInfo& telemetryInfo,
-                                RssGrayType grayType)
+                                RssTelemetryStrategy* strategy)
 {
-    HIVIEW_LOGI("pid %{public}d start loop detection, grayType=%{public}d, "
-                "need %{public}d consecutive below-3/4 passes to remove",
-                pid, grayType, RSS_LEAK_CONSECUTIVE_COUNT);
+    HIVIEW_LOGI("pid %{public}d start loop detection, need %{public}d consecutive below-3/4 passes to remove",
+                pid, RSS_LEAK_CONSECUTIVE_COUNT);
     for (int i = 1; i <= RSS_LEAK_CONSECUTIVE_COUNT; i++) {
         ffrt::this_task::sleep_for(std::chrono::seconds(RSS_LEAK_DETECT_INTERVAL));
         if (!IsPidStillTracked(pid)) {
@@ -126,7 +99,7 @@ void RssLeakTracker::LoopDetect(pid_t pid, int32_t rssThreshold, const Telemetry
         }
         HIVIEW_LOGI("pid %{public}d exceeds 3/4 threshold (count %{public}d/%{public}d), trigger check",
                     pid, i, RSS_LEAK_CONSECUTIVE_COUNT);
-        bool triggered = TriggerByGrayType(pid, rssThreshold, telemetryInfo, grayType);
+        bool triggered = strategy->TriggerNow(pid, rssThreshold, telemetryInfo);
         RemoveFromTracking(pid);
         HIVIEW_LOGI("pid %{public}d loop detection finished (triggered=%{public}d), removed from tracking",
                     pid, triggered);

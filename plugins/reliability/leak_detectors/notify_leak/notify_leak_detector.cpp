@@ -329,7 +329,7 @@ void NotifyLeakDetector::HandleJSLeakProcess(pid_t pid, pid_t tid, const string 
 
     int waitTime;
     if (infos[targetIndex].heapdumpType == OOM_TYPE || infos[targetIndex].heapdumpType == "EXT_PSS_SYSTEM_TELEMETRY" ||
-        infos[targetIndex].heapdumpType == "RSS_SYSTEM_TELEMETRY") {
+        infos[targetIndex].heapdumpType == RSS_SYSTEM_TELEMETRY_TYPE) {
         waitTime = 0;
     } else if (infos[targetIndex].heapdumpType == REACH_THRESHOLD_TYPE) {
         waitTime = REACH_THRESHOLD_DELAY;
@@ -493,7 +493,7 @@ void NotifyLeakDetector::HandleThirdPartyLeak(pid_t pid, pid_t tid, const string
     // not have threshold dump event, js engine not relevant
     if (infos[targetIndex].heapdumpType == OOM_TYPE ||
         infos[targetIndex].heapdumpType == "EXT_PSS_SYSTEM_TELEMETRY" ||
-        infos[targetIndex].heapdumpType == "RSS_SYSTEM_TELEMETRY") {
+        infos[targetIndex].heapdumpType == RSS_SYSTEM_TELEMETRY_TYPE) {
         waitTime = 0;
     } else {
         HIVIEW_LOGE("%{public}s unknown heapdumpType", filename.c_str());
@@ -597,7 +597,7 @@ shared_ptr<FaultInfoBase> NotifyLeakDetector::GetJSLeakNotifyInfo(pid_t pid, Not
     notifyInfo->SetHeapdumpType(notifyProcessInfo.heapdumpType);
     if (notifyInfo->GetHeapdumpType() != OOM_TYPE &&
         notifyInfo->GetHeapdumpType() != "EXT_PSS_SYSTEM_TELEMETRY" &&
-        notifyInfo->GetHeapdumpType() != "RSS_SYSTEM_TELEMETRY") {
+        notifyInfo->GetHeapdumpType() != RSS_SYSTEM_TELEMETRY_TYPE) {
         notifyInfo->SetLeakGrade(LEAK_ERROR);
     }
     return faultInfo;

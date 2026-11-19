@@ -26,7 +26,9 @@ namespace OHOS {
 namespace HiviewDFX {
 
 // RssLeakTracker owns the per-handler tracking map and the async loop-detection
-// loop. Each gray-type handler (random/system/app) holds one instance.
+// loop. Each gray-type handler (random/system/app) holds one instance and
+// registers itself as the RssTelemetryStrategy callback target, so the tracker
+// stays free of gray-type-specific branching.
 //
 // Lock discipline: trackingMtx_ is only held briefly to check/insert/erase
 // entries in trackingMap_. All heavy work (smaps parsing, telemetry triggers)
@@ -38,35 +40,31 @@ public:
     bool TryTrack(pid_t pid, int32_t rssThreshold, const TelemetryLeakInfo& telemetryInfo);
 
     // Submits an async ffrt task that runs LoopDetect. Callers should guard
-    // this with TryTrack first.
+    // this with TryTrack first. The strategy pointer must outlive the task
+    // (strategies are singletons owned by their handlers).
     void SubmitLoopDetect(pid_t pid, int32_t rssThreshold, const TelemetryLeakInfo& telemetryInfo,
-                          RssGrayType grayType);
+                          RssTelemetryStrategy* strategy);
 
     // Convenience: TryTrack + SubmitLoopDetect in one call. Returns whether the
     // async task was submitted (i.e. pid was newly tracked).
     bool TrackAndSubmit(pid_t pid, int32_t rssThreshold, const TelemetryLeakInfo& telemetryInfo,
-                        RssGrayType grayType);
+                        RssTelemetryStrategy* strategy);
 
     void NotifyProcessDied(pid_t pid);
 
 private:
     // Loop body: sleeps, checks tracking, runs 3/4 threshold check, triggers
-    // telemetry by grayType, removes pid from tracking. Returns when pid is
-    // removed (process died, threshold triggered, or N consecutive below-3/4
-    // passes reached).
+    // telemetry via the strategy callback, removes pid from tracking. Returns
+    // when pid is removed (process died, threshold triggered, or N consecutive
+    // below-3/4 passes reached).
     void LoopDetect(pid_t pid, int32_t rssThreshold, const TelemetryLeakInfo& telemetryInfo,
-                    RssGrayType grayType);
+                    RssTelemetryStrategy* strategy);
 
     // Short-lock helper: is pid still in the tracking map?
     bool IsPidStillTracked(pid_t pid);
 
     // Short-lock helper: erase pid from the tracking map.
     void RemoveFromTracking(pid_t pid);
-
-    // Dispatch telemetry trigger by grayType. Returns true if a telemetry
-    // path fired (so the caller knows to stop looping).
-    bool TriggerByGrayType(pid_t pid, int32_t rssThreshold, const TelemetryLeakInfo& telemetryInfo,
-                           RssGrayType grayType);
 
     std::map<pid_t, RssLeakTrackingInfo> trackingMap_;
     ffrt::mutex trackingMtx_;
