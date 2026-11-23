@@ -57,7 +57,7 @@ void AnimatorRecord::RecordFrame(int64_t vsyncTime, int64_t duration, int32_t sk
         if (!isFirstFrame) {
             skippedFrames = static_cast<int32_t>((currentTimeNs - preFrameEndTime) / SINGLE_FRAME_TIME);
         }
-        duration = currentTimeNs-preFrameEndTime;
+        duration = currentTimeNs - preFrameEndTime;
         preFrameEndTime = currentTimeNs;
     }
     if (!isFirstFrame && skippedFrames >= 1) {
