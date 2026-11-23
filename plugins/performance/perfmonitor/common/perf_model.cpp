@@ -47,11 +47,19 @@ void AnimatorRecord::RecordFrame(int64_t vsyncTime, int64_t duration, int32_t sk
     int64_t currentTimeNs = GetCurrentRealTimeNs();
     if (totalFrames == 0) {
         beginVsyncTime = currentTimeNs;
+        preFrameEndTime = currentTimeNs;
         isFirstFrame = true;
     } else {
         isFirstFrame = false;
     }
     skippedFrames = static_cast<int32_t>(duration / SINGLE_FRAME_TIME);
+    if (sceneId == PerfConstants::ABILITY_OR_PAGE_SWITCH_ANCO) {
+        if (!isFirstFrame) {
+            skippedFrames = static_cast<int32_t>((currentTimeNs - preFrameEndTime) / SINGLE_FRAME_TIME);
+        }
+        duration = currentTimeNs-preFrameEndTime;
+        preFrameEndTime = currentTimeNs;
+    }
     if (!isFirstFrame && skippedFrames >= 1) {
         if (isSuccessive) {
             seqMissFrames = seqMissFrames + skippedFrames;
@@ -102,6 +110,7 @@ bool AnimatorRecord::IsDisplayAnimator(const std::string& sceneId)
         || sceneId == PerfConstants::WINDOW_RECT_MOVE
         || sceneId == PerfConstants::META_BALLS_TURBO_CHARGING_ANIMATION
         || sceneId == PerfConstants::ABILITY_OR_PAGE_SWITCH_INTERACTIVE
+        || sceneId == PerfConstants::ABILITY_OR_PAGE_SWITCH_ANCO
         || sceneId == PerfConstants::SCROLLER_ANIMATION
         || sceneId == PerfConstants::LAUNCHER_SPRINGBACK_SCROLL
  	    || sceneId == PerfConstants::STATIC_CROP_DRAG
@@ -124,6 +133,7 @@ void AnimatorRecord::Reset()
     seqMissFrames = 0;
     totalMissed = 0;
     totalFrames = 0;
+    preFrameEndTime = 0;
     isSuccessive = false;
     isFirstFrame = false;
     sceneId = "";

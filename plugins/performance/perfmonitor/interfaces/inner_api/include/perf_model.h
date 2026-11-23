@@ -178,6 +178,7 @@ public:
 public:
     InputEventInfo inputEventInfo {0, 0, 0};
     int64_t beginVsyncTime {0};
+    int64_t preFrameEndTime {0};
     int64_t endVsyncTime {0};
     int64_t maxFrameTime {0};
     int64_t maxFrameTimeSinceStart {0};

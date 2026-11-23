@@ -117,6 +117,7 @@ private:
         PerfConstants::WINDOW_TITLE_BAR_RECOVER,
         PerfConstants::LAUNCHER_APP_LAUNCH_FROM_TRANSITION,
         PerfConstants::ABILITY_OR_PAGE_SWITCH_INTERACTIVE,
+        PerfConstants::ABILITY_OR_PAGE_SWITCH_ANCO,
         PerfConstants::SCREENLOCK_SCREEN_INTO_PIN,
         PerfConstants::CLEAR_1_RECENT_ANI,
         PerfConstants::CLEAR_All_RECENT_ANI,
