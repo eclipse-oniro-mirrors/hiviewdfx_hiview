@@ -259,13 +259,14 @@ void PerfMonitorAdapter::WebContentPaintComplete(int64_t navigationId, int64_t l
     LoadCompleteMonitor::GetInstance().WebContentPaintComplete(navigationId, largestContentPaintTime);
 }
 
-void PerfMonitorAdapter::NotifySplashExitTime(int64_t splashExitTime)
+void PerfMonitorAdapter::NotifySplashExitTime(const std::string& bundleName, int64_t splashExitTime)
 {
-    if (splashExitTime <= INVALID_TIME_MS) {
+    XPERF_TRACE_SCOPED("[PerfMonitorAdapter] NotifySplashExitTime  splashExitTime:%" PRId64,
+        static_cast<int64_t>(splashExitTime));
+    if (splashExitTime <= INVALID_TIME_MS || bundleName.empty()) {
         return;
     }
-    auto baseInfo = SceneMonitor::GetInstance().GetBaseInfo();
-    EventReporter::ReportSplashExitEvent(baseInfo.bundleName, splashExitTime);
+    EventReporter::ReportSplashExitEvent(bundleName, splashExitTime);
 }
 
 }
