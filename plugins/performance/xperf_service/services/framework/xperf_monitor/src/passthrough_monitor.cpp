@@ -231,9 +231,10 @@ void PassthroughMonitor::OnSplashExitEvent(OhosXperfEvent* event)
 
     std::string bundleName = splashExitEvent->bundleName;
     int64_t splashExitTime = splashExitEvent->splashExitTime;
+    ffrt::task_attr attr = ffrt::task_attr().qos(ffrt::qos_user_initiated);
     ffrt::submit([bundleName, splashExitTime]() {
         LoadCompleteReporter::ReportSplashExit(bundleName, splashExitTime);
-    }, ffrt::task_attr().qos(ffrt::qos_user_initiated));
+    }, attr);
 }
  
 } // namespace HiviewDFX
