@@ -80,6 +80,7 @@ public:
 
     void WebComponentLoad(int64_t navigationId);
     void WebContentPaintComplete(int64_t navigationId, int64_t largestContentPaintTime);
+    void NotifySplashExitTime(int64_t splashExitTime);
 };
 }
 }

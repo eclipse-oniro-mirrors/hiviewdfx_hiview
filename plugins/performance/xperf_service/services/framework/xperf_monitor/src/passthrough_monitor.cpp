@@ -23,6 +23,7 @@
 #include "load_complete_reporter.h"
 #include "perf_action_event.h"
 #include "perf_load_complete_event.h"
+#include "perf_splash_exit_event.h"
 #include "perf_utils.h"
 #include "rs_event.h"
 #include "xperf_service_log.h"
@@ -51,6 +52,9 @@ void PassthroughMonitor::ProcessEvent(OhosXperfEvent* event)
     switch (event->logId) {
         case XperfConstants::PERF_LOAD_COMPLETE: // 应用启动加载事件
             OnLoadCompleteEvent(event);
+            break;
+        case XperfConstants::PERF_SPLASH_EXIT: // 应用启动splash退出事件
+            OnSplashExitEvent(event);
             break;
         case XperfConstants::VIDEO_FIRST_FRAME: //图形上报视频第一帧
             OnVideoFirstFrame(event);
@@ -219,6 +223,17 @@ void PassthroughMonitor::OnLoadCompleteEvent(OhosXperfEvent* event)
     };
     ffrt::submit([reportInfo]() { LoadCompleteReporter::ReportLoadComplete(reportInfo); },
         ffrt::task_attr().qos(ffrt::qos_user_initiated));
+}
+
+void PassthroughMonitor::OnSplashExitEvent(OhosXperfEvent* event)
+{
+    PerfSplashExitEvent* splashExitEvent = (PerfSplashExitEvent*) event;
+
+    std::string bundleName = splashExitEvent->bundleName;
+    int64_t splashExitTime = splashExitEvent->splashExitTime;
+    ffrt::submit([bundleName, splashExitTime]() {
+        LoadCompleteReporter::ReportSplashExit(bundleName, splashExitTime);
+    }, ffrt::task_attr().qos(ffrt::qos_user_initiated));
 }
  
 } // namespace HiviewDFX

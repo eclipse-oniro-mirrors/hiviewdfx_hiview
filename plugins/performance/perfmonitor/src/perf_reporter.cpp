@@ -588,5 +588,17 @@ void EventReporter::ReportAppForegroundEvent(const std::string& bundleName)
     );
 }
 
+// 上报应用启动页退出事件到Xperf性能监控系统
+void EventReporter::ReportSplashExitEvent(const std::string& bundleName, int64_t splashExitTime)
+{
+    XperfServiceClient::GetInstance().NotifyToXperf(
+        static_cast<int32_t>(DomainId::PERFMONITOR),
+        static_cast<int32_t>(PerfEventCode::SPLASH_EXIT),
+        "#BUNDLE_NAME:" + bundleName +
+        "#SPLASH_EXIT_TIME:" + std::to_string(splashExitTime) +
+        "#HAPPEN_TIME:" + std::to_string(GetCurrentSystimeMs())
+    );
+}
+
 }
 }

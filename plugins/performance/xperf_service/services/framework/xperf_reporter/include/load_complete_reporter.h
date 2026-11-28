@@ -28,6 +28,7 @@ public:
     static void ReportVideoSecondFrame(const std::string& bundleName, int64_t happenTime);
     static void ReportTouchAction(const std::string& bundleName, int64_t happenTime);
     static void ReportAudioStart(const std::string& bundleName, int64_t happenTime);
+    static void ReportSplashExit(const std::string& bundleName, int64_t splashExitTime);
 private:
     static void ReportSimpleEvent(const std::string& eventName, const std::string& bundleName, int64_t happenTime);
 };

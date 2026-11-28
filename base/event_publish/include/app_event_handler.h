@@ -117,6 +117,8 @@ public:
         uint64_t startAbilityAppForegroundDur = 0;
         uint64_t appForegrAbilityOnForegrDur = 0;
         uint64_t abilityOnForegStartWindowDur = 0;
+        uint64_t abilityonforegFirstFrameDur = 0;
+        uint64_t firstFrameSplashDur = 0;
     };
 
     struct ScrollJankInfo : public BundleInfo, public ProcessInfo, public AbilityInfo {

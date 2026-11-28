@@ -17,6 +17,7 @@
 
 #include "perf_action_event.h"
 #include "perf_load_complete_event.h"
+#include "perf_splash_exit_event.h"
 #include "xperf_parser.h"
 #include "component_detach_evt.h"
 
@@ -79,6 +80,16 @@ OhosXperfEvent* ParserComponentDetach(const std::string& msg)
 OhosXperfEvent* ParserPassthroughEvent(const std::string& msg)
 {
     return new OhosXperfEvent();
+}
+
+// "#BUNDLE_NAME:com.ohos.sceneboard#SPLASH_EXIT_TIME:1720001111#HAPPEN_TIME:1720001111"
+OhosXperfEvent* ParserSplashExit(const std::string& msg)
+{
+    PerfSplashExitEvent* event = new PerfSplashExitEvent();
+    ExtractStrToStr(msg, event->bundleName, TAG_BUNDLE_NAME, "#SPLASH_EXIT_TIME:", "");
+    ExtractStrToLong(msg, event->splashExitTime, "#SPLASH_EXIT_TIME:", TAG_HAPPEN_TIME, 0);
+
+    return event;
 }
 
 } // namespace HiviewDFX

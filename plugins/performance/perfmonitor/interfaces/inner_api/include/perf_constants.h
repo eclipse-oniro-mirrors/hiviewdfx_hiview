@@ -34,7 +34,7 @@ inline constexpr int64_t ALL_RESPONSE_TIMEOUT = 10000000000LL;
 inline constexpr int64_t STARTAPP_FRAME_TIMEOUT = 1000000000;
 inline constexpr float SINGLE_FRAME_TIME = 16600000;
 inline constexpr int64_t MIN_GC_INTERVAL = 1000000000;
-inline constexpr int64_t INVALID_LARGEST_CONTENT_PAINT_TIME = 0;
+inline constexpr int64_t INVALID_TIME_MS = 0;
 inline constexpr int DEFAULT_THRESHOLD_JANK = 15;
 inline constexpr int32_t JANK_SKIPPED_THRESHOLD = DEFAULT_THRESHOLD_JANK;
 inline constexpr int32_t DEFAULT_JANK_REPORT_THRESHOLD = 6;
@@ -252,6 +252,9 @@ public:
 
     // navigation interactive animation
     inline static constexpr char ABILITY_OR_PAGE_SWITCH_INTERACTIVE[] = "ABILITY_OR_PAGE_SWITCH_INTERACTIVE";
+
+    // anco page switch
+    inline static constexpr char ABILITY_OR_PAGE_SWITCH_ANCO[] = "ABILITY_OR_PAGE_SWITCH_ANCO";
 
     //screenlock into pin
     inline static constexpr char SCREENLOCK_SCREEN_INTO_PIN[] = "SCREENLOCK_SCREEN_INTO_PIN";
@@ -580,6 +583,42 @@ public:
     inline static constexpr char CAR_GALLERY_LOAD_ANI[] = "CAR_GALLERY_LOAD_ANI";
     
     inline static constexpr char CAR_THEME_LIBRARY_LOAD_ANI[] = "CAR_THEME_LIBRARY_LOAD_ANI";
+
+    inline static constexpr char CAR_GALLERY_SWIPE_ANI[] = "CAR_GALLERY_SWIPE_ANI";
+
+    inline static constexpr char CAR_THEME_DELETE_ANI[] = "CAR_THEME_DELETE_ANI";
+
+    inline static constexpr char CAR_WALLPAPER_APPLY_ANI[] = "CAR_WALLPAPER_APPLY_ANI";
+
+    inline static constexpr char CAR_WALLPAPER_ZOOM_APPLY_ANI[] = "CAR_WALLPAPER_ZOOM_APPLY_ANI";
+
+    inline static constexpr char CAR_WALLPAPER_SWIPE_ANI[] = "CAR_WALLPAPER_SWIPE_ANI";
+
+    inline static constexpr char CAR_PET_CLICK_ANI[] = "CAR_PET_CLICK_ANI";
+
+    inline static constexpr char CAR_PET_PAGE_SWITCH_ANI[] = "CAR_PET_PAGE_SWITCH_ANI";
+
+    inline static constexpr char CAR_PET_ELEMENT_CHANGE_ANI[] = "CAR_PET_ELEMENT_CHANGE_ANI";
+
+    inline static constexpr char CAR_PET_SYSTEM_SIGNAL_ANI[] = "CAR_PET_SYSTEM_SIGNAL_ANI";
+
+    inline static constexpr char CAR_PET_CROSS_SCREEN_ANI[] = "CAR_PET_CROSS_SCREEN_ANI";
+
+    inline static constexpr char CAR_PET_GESTURE_ANI[] = "CAR_PET_GESTURE_ANI";
+
+    inline static constexpr char CAR_SCREENSAVER_SETTINGS_ANI[] = "CAR_SCREENSAVER_SETTINGS_ANI";
+
+    inline static constexpr char CAR_SCREENSAVER_PET_ANI[] = "CAR_SCREENSAVER_PET_ANI";
+
+    inline static constexpr char CAR_STATUSBAR_SCREENSAVER_ANI[] = "CAR_STATUSBAR_SCREENSAVER_ANI";
+
+    inline static constexpr char CAR_SCREENSAVER_SWIPE_ANI[] = "CAR_SCREENSAVER_SWIPE_ANI";
+
+    inline static constexpr char CAR_CLOCK_SCREENSAVER_ANI[] = "CAR_CLOCK_SCREENSAVER_ANI";
+
+    inline static constexpr char CAR_CLOCK_REMOVE_ANI[] = "CAR_CLOCK_REMOVE_ANI";
+
+    inline static constexpr char CAR_CLOCK_SETTINGS_ANI[] = "CAR_CLOCK_SETTINGS_ANI";
 
     // only for test
     inline static constexpr char ENTER_ONE_STEP_SPLIT[] = "ENTER_ONE_STEP_SPLIT";

@@ -89,6 +89,7 @@ void XperfMonitorManager::InitPassthroughMonitor()
 {
     XperfMonitor* monitor = &PassthroughMonitor::GetInstance();
     RegisterMonitorByLogID(XperfConstants::PERF_LOAD_COMPLETE, monitor);
+    RegisterMonitorByLogID(XperfConstants::PERF_SPLASH_EXIT, monitor);
     RegisterMonitorByLogID(XperfConstants::PERF_APP_FOREGROUND, monitor);
     RegisterMonitorByLogID(XperfConstants::VIDEO_FIRST_FRAME, monitor);
     RegisterMonitorByLogID(XperfConstants::VIDEO_SECOND_FRAME, monitor);

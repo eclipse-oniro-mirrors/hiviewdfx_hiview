@@ -42,6 +42,7 @@ public:
  
 private:
     void OnLoadCompleteEvent(OhosXperfEvent* event);
+    void OnSplashExitEvent(OhosXperfEvent* event);
     void OnVideoFirstFrame(OhosXperfEvent* event);
     void OnVideoSecondFrame(OhosXperfEvent* event);
     void OnAppForeground(OhosXperfEvent* event);

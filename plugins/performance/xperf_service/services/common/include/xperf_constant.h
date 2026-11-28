@@ -103,6 +103,7 @@ namespace XperfConstants {
     const int32_t RS_GRAPHIC_INTERACTION_RENDER_JANK = 5008;
     const int32_t PERFMONITOR_ACE_INTERACTION_COMPLETED_LATENCY = 6007;
     const int32_t PERFMONITOR_ACE_INTERACTION_APP_JANK = 6008;
+    const int32_t PERF_SPLASH_EXIT = 6009;  // perfmonitor上报应用启动页退出事件
 };
 
 } // namespace HiviewDFX

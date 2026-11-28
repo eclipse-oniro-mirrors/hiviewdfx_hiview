@@ -252,11 +252,20 @@ void PerfMonitorAdapter::WebContentPaintComplete(int64_t navigationId, int64_t l
     XPERF_TRACE_SCOPED(
         "[PerfMonitorAdapter] WebContentPaintComplete navigationId:%" PRId64 ", largestContentPaintTime:%" PRId64,
         static_cast<int64_t>(navigationId), largestContentPaintTime);
-    if (largestContentPaintTime <= INVALID_LARGEST_CONTENT_PAINT_TIME) {
+    if (largestContentPaintTime <= INVALID_TIME_MS) {
         return;
     }
     largestContentPaintTime = GetCurrentSystimeMs();
     LoadCompleteMonitor::GetInstance().WebContentPaintComplete(navigationId, largestContentPaintTime);
+}
+
+void PerfMonitorAdapter::NotifySplashExitTime(int64_t splashExitTime)
+{
+    if (splashExitTime <= INVALID_TIME_MS) {
+        return;
+    }
+    auto baseInfo = SceneMonitor::GetInstance().GetBaseInfo();
+    EventReporter::ReportSplashExitEvent(baseInfo.bundleName, splashExitTime);
 }
 
 }
