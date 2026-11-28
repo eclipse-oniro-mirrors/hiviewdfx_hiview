@@ -236,10 +236,16 @@ bool ParseProcessQuota(const string &quotaData, map<string, vector<ProcessResDet
         }
     }
     cJSON_Delete(root);
+    if (processQuota.empty()) {
+        HIVIEW_LOGD("no valid mem quota in quotaData");
+        return false;
+    }
     return true;
 }
 }
 
+// quotaData is a JSON array. All valid "mem" entries of one process replace that process's
+// existing baselines, so callers should pass the complete action set they want to enable.
 void NativeLeakInfo::UpdateQuota(const std::string& quotaData)
 {
     map<string, vector<ProcessResDetails>> processQuota;
@@ -257,8 +263,16 @@ void NativeLeakInfo::UpdateQuota(const std::string& quotaData)
             if (detail.resType != "mem") {
                 continue;
             }
+            if (detail.resource <= 0) {
+                HIVIEW_LOGD("process:%{public}s invalid resource:%{public}" PRId64,
+                    name.c_str(), detail.resource);
+                continue;
+            }
             Quota quota;
             FillQuotaInfo(quota, detail, processActions, name);
+            if (quota.action == NO_ACTION) {
+                continue;
+            }
             quotas[quota.action] = move(quota);
         }
         if (quotas.size() > 0) {
@@ -266,6 +280,15 @@ void NativeLeakInfo::UpdateQuota(const std::string& quotaData)
             processActionMtx_.lock();
             processActionList_[name] = move(processActions);
             processActionMtx_.unlock();
+            auto &newQuotas = localThresholds_[name];
+            HIVIEW_LOGD("process:%{public}s success, warning:%{public}d softKill:%{public}d kill:%{public}d "
+                "clean:%{public}d", name.c_str(),
+                newQuotas.count(ACTION_WARNING)   ? newQuotas[ACTION_WARNING].value   : -1,
+                newQuotas.count(ACTION_SOFT_KILL) ? newQuotas[ACTION_SOFT_KILL].value : -1,
+                newQuotas.count(ACTION_KILL)      ? newQuotas[ACTION_KILL].value      : -1,
+                newQuotas.count(ACTION_CLEAN)     ? newQuotas[ACTION_CLEAN].value     : -1);
+        } else {
+            HIVIEW_LOGD("process:%{public}s has no valid mem quota, skip update", name.c_str());
         }
     }
     thresholdUpdateCnt_.fetch_add(1);
@@ -1196,11 +1219,15 @@ void NativeLeakInfo::DecideEventType(int totalMem)
     int localLimit = GetLocalLimit();
     if (localLimit > NATIVE_THRESHOLD_1536M) {
         if (totalMem > localLimit * RATE_OF_ONE_POINT_FIVE_GB) {
+            HIVIEW_LOGD("process:%{public}s over baseline, totalMem:%{public}d, baseline:%{public}d",
+                processName_.c_str(), totalMem, localLimit);
             ReportMemoryLeakEvent();
         }
         return;
     }
     if ((totalMem / KB_PER_MB) > CalculateFittedValue(localLimit)) {
+        HIVIEW_LOGD("process:%{public}s over baseline, totalMem:%{public}d, baseline:%{public}d",
+            processName_.c_str(), totalMem, localLimit);
         ReportMemoryLeakEvent();
     }
     // default: report to memory_leak_wp

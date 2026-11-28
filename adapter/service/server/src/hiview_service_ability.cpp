@@ -48,6 +48,7 @@ constexpr int32_t MAX_SPLIT_MEMORY_SIZE = 256;
 constexpr int32_t MEDIA_UID = 1013;
 constexpr int32_t MEMMGR_UID = 1111;
 constexpr int32_t RENDER_SERVICE_UID = 1003;
+constexpr int32_t RSS_UID = 1096; // resource_schedule_service
 const int64_t MS_TO_US = 1000;
 constexpr char READ_HIVIEW_SYSTEM_PERMISSION[] = "ohos.permission.READ_HIVIEW_SYSTEM";
 constexpr char WRITE_HIVIEW_SYSTEM_PERMISSION[] = "ohos.permission.WRITE_HIVIEW_SYSTEM";
@@ -666,6 +667,11 @@ ErrCode HiviewServiceAbility::UpdateLeakDetectorQuota(
     const std::vector<LeakDetectorQuotaParcelable>& quotaList, int32_t& errNo, int32_t& ret)
 {
     HiviewXCollieTimer timer("UpdateLeakDetectorQuota", SYS_CALLING_TIMEOUT);
+    int32_t uid = IPCSkeleton::GetCallingUid();
+    if (uid != RSS_UID) {
+        HIVIEW_LOGE("calling uid is not resource_schedule_service, uid: %{public}d", uid);
+        return TraceErrCode::ERR_SEND_REQUEST;
+    }
     std::vector<UCollectClient::LeakDetectorQuotaInfo> infoList;
     for (const auto& parcelable : quotaList) {
         infoList.emplace_back(parcelable.GetInfo());
