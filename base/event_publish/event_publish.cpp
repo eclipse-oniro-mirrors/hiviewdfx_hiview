@@ -408,6 +408,9 @@ void CopyExternalLogsToSandBox(int32_t uid, const ExternalLogInfo& externalLogIn
             if (IsDmpFile(curLogPath)) {
                 desFileName = StringUtil::ReplaceStr(desFileName, ".log", ".dmp");
             }
+            if (eventJson[NAME_PROPERTY].asString() == HiAppEvent::EVENT_CPU_USAGE_HIGH) {
+                desFileName = FileUtil::ExtractFileName(curLogPath);
+            }
             std::string destPath = externalLogInfo.sandBoxLogPath + "/" + desFileName;
             GetLinkFileName(desFileName, externalLogInfo.observerNum, linkExternalLogs[i]);
             if (desFileName != "" &&

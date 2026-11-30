@@ -168,6 +168,7 @@ public:
     struct CpuUsageHighInfo : public BundleInfo, public TimeInfo {
         bool isForeground = false;
         uint64_t usage = 0;
+        int32_t pid = 0;
         std::vector<ThreadInfo> threads;
         std::vector<LogInfo> externalLog;
         bool logOverLimit = false;

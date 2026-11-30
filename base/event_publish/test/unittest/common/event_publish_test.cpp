@@ -437,6 +437,71 @@ HWTEST_F(EventPublishTest, EventPublishTest011, TestSize.Level1)
 }
 
 /**
+ * @tc.name: EventPublishTest012
+ * @tc.desc: used to test PushEvent when the event is CPU_USAGE_HIGH. When the external_log file exists
+ *           under /data/log/
+ * @tc.type: FUNC
+*/
+HWTEST_F(EventPublishTest, EventPublishTest012, TestSize.Level1)
+{
+    bool isSuccess = g_testPid != -1;
+    if (!isSuccess) {
+        ASSERT_FALSE(isSuccess);
+        GTEST_LOG_(ERROR) << "Failed to launch target hap.";
+    } else {
+        uint32_t testUid = GetUidByPid(GetPidByBundleName(TEST_BUNDLE_NAME));
+        EXPECT_GT(testUid, 0);
+
+        std::string testDatabaseWALPath = TEST_SANDBOX_BASE_PATH + APPEVENT_DB_WAL_PATH;
+        bool existRes = FileExists(testDatabaseWALPath);
+        EXPECT_TRUE(existRes);
+        std::string beginMd5Sum = GetFileMd5Sum(testDatabaseWALPath);
+
+        // prepare a small real log file under /data/log/
+        const char* TEST_CPU_LOG_SRC_FILE = "/data/log/unittest_cpu_extract_src.log";
+        const char* TEST_CPU_LOG_CONTENT = "unittest_external_log_012";
+        ASSERT_TRUE(FileUtil::SaveStringToFile(TEST_CPU_LOG_SRC_FILE, TEST_CPU_LOG_CONTENT, true));
+        std::string paramJson = std::string("{\"time\":123,\"external_log\":[\"") + TEST_CPU_LOG_SRC_FILE + "\"]}";
+        EventPublish::GetInstance().PushEvent(testUid, "CPU_USAGE_HIGH", HiSysEvent::EventType::FAULT, paramJson);
+        std::string cpuMd5Sum = GetFileMd5Sum(testDatabaseWALPath, DELAY_TIME_FOR_WRITE);
+        EXPECT_NE(cpuMd5Sum, beginMd5Sum);
+    }
+}
+
+/**
+ * @tc.name: EventPublishTest013
+ * @tc.desc: used to test PushEvent when the event is not CPU_USAGE_HIGH. When the external_log file exists
+ *           under /data/log/
+ * @tc.type: FUNC
+*/
+HWTEST_F(EventPublishTest, EventPublishTest013, TestSize.Level1)
+{
+    bool isSuccess = g_testPid != -1;
+    if (!isSuccess) {
+        ASSERT_FALSE(isSuccess);
+        GTEST_LOG_(ERROR) << "Failed to launch target hap.";
+    } else {
+        uint32_t testUid = GetUidByPid(GetPidByBundleName(TEST_BUNDLE_NAME));
+        EXPECT_GT(testUid, 0);
+
+        std::string testDatabaseWALPath = TEST_SANDBOX_BASE_PATH + APPEVENT_DB_WAL_PATH;
+        bool existRes = FileExists(testDatabaseWALPath);
+        EXPECT_TRUE(existRes);
+        std::string beginMd5Sum = GetFileMd5Sum(testDatabaseWALPath);
+
+        // prepare a small real log file under /data/log/, and clean the residue copied in sandbox
+        const char* TEST_CRASH_LOG_SRC_FILE = "/data/log/unittest_crash_extract_src.log";
+        const char* TEST_CRASH_LOG_CONTENT = "unittest_external_log_013";
+        ASSERT_TRUE(FileUtil::SaveStringToFile(TEST_CRASH_LOG_SRC_FILE, TEST_CRASH_LOG_CONTENT, true));
+
+        std::string paramJson = std::string("{\"time\":123,\"external_log\":[\"") + TEST_CRASH_LOG_SRC_FILE + "\"]}";
+        EventPublish::GetInstance().PushEvent(testUid, "APP_CRASH", HiSysEvent::EventType::FAULT, paramJson);
+        std::string cpuMd5Sum = GetFileMd5Sum(testDatabaseWALPath, DELAY_TIME_FOR_WRITE);
+        EXPECT_NE(cpuMd5Sum, beginMd5Sum);
+    }
+}
+
+/**
 @tc.name: AppEventPublisherFactoryTest001
 @tc.desc: used to test class AppEventPublisherFactory
 @tc.type: FUNC
