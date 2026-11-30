@@ -78,9 +78,9 @@ public:
     void CompleteLoadComponent(int32_t componentId, bool isVisible = false);
     void AttachComponent(int32_t componentId);
 
-    void NotifySplashExitTime(const std::string& bundleName, int64_t splashExitTime);
+    void WebComponentLoad(int64_t navigationId);
     void WebContentPaintComplete(int64_t navigationId, int64_t largestContentPaintTime);
-    void NotifySplashExitTime(int64_t splashExitTime);
+    void NotifySplashExitTime(const std::string& bundleName, int64_t splashExitTime);
 };
 }
 }
