@@ -253,9 +253,6 @@ public:
     // navigation interactive animation
     inline static constexpr char ABILITY_OR_PAGE_SWITCH_INTERACTIVE[] = "ABILITY_OR_PAGE_SWITCH_INTERACTIVE";
 
-    // anco page switch
-    inline static constexpr char ABILITY_OR_PAGE_SWITCH_ANCO[] = "ABILITY_OR_PAGE_SWITCH_ANCO";
-
     //screenlock into pin
     inline static constexpr char SCREENLOCK_SCREEN_INTO_PIN[] = "SCREENLOCK_SCREEN_INTO_PIN";
 
