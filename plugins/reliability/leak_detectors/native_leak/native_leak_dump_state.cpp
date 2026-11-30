@@ -544,6 +544,7 @@ bool NativeLeakDumpState::StartDumpSimplifiedProfiler(shared_ptr<NativeLeakInfo>
         HIVIEW_LOGE("dump process %{public}s failed", nlInfo->GetProcessName().c_str());
         nlInfo->SetIsDumpHiprofilerDrop(true);
     }
+    nlInfo->SetIsDumpHiprofilerDrop(false);
     fdsan_close_with_tag(fd, FDSAN_TAG);
     return ret;
 }
