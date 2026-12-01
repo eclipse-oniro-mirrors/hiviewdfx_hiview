@@ -237,3 +237,10 @@ group("leak_detector") {
     deps = [ ":libleakdetectors" ]
   }
 }
+
+group("unittest") {
+  testonly = true
+  if (hiview_enable_leak_detector) {
+    deps = [ "test:NativeLeakInfoQuotaTest" ]
+  }
+}

@@ -24,6 +24,7 @@ group("unittest") {
     "freeze_detector:unittest",
     "reliability/bbox_detectors:unittest",
     "reliability/boot_detector:unittest",
+    "reliability/leak_detectors:unittest",
     "reliability/liborphanmem:unittest",
     "sysevent_source:unittest",
     "unified_collector:unittest",
