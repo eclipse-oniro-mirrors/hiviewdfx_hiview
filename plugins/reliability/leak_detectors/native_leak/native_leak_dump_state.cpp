@@ -542,8 +542,9 @@ bool NativeLeakDumpState::StartDumpSimplifiedProfiler(shared_ptr<NativeLeakInfo>
     bool ret = DfrProfilerManager::GetInstance().DoProfiler(profilerParam);
     if (!ret) {
         HIVIEW_LOGE("dump process %{public}s failed", nlInfo->GetProcessName().c_str());
-        nlInfo->SetIsDumpHiprofilerDrop(true);
     }
+    // set drop true when do profiler failed, not report
+    nlInfo->SetIsDumpHiprofilerDrop(!ret);
     fdsan_close_with_tag(fd, FDSAN_TAG);
     return ret;
 }
