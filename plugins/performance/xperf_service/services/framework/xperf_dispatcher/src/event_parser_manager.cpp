@@ -75,6 +75,7 @@ void EventParserManager::InitParser()
         &ParserPassthroughEvent); // 6007
     RegisterParserByLogID(XperfConstants::PERFMONITOR_ACE_INTERACTION_APP_JANK,
         &ParserPassthroughEvent); // 6008
+    RegisterParserByLogID(XperfConstants::PERF_SPLASH_EXIT, &ParserSplashExit); // 6009
 }
 
 ParserXperfFunc EventParserManager::GetEventParser(int32_t logId)

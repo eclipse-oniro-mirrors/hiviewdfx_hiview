@@ -81,6 +81,7 @@ enum PerfEventCode {
     APP_FOREGROUND_ONSHOW = 6,
     ACE_INTERACTION_COMPLETED_LATENCY = 7,
     ACE_INTERACTION_APP_JANK = 8,
+    SPLASH_EXIT = 9,
 };
 
 enum NetworkEventCode {

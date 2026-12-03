@@ -59,6 +59,16 @@ void LoadCompleteReporter::ReportTouchAction(const std::string& bundleName, int6
     ReportSimpleEvent(EVENT_TOUCH_ACTION, bundleName, happenTime);
 }
 
+// 上报splash退出事件
+void LoadCompleteReporter::ReportSplashExit(const std::string& bundleName, int64_t splashExitTime)
+{
+    std::string data;
+    data.append("BUNDLE_NAME:").append(bundleName).append("\n")
+        .append("SPLASH_EXIT_TIME:").append(std::to_string(splashExitTime));
+
+    EventBridge::GetInstance().OnEvent("SPLASH_EXIT", data);
+}
+
 // 通用简单事件上报方法
 void LoadCompleteReporter::ReportSimpleEvent(const std::string& eventName,
     const std::string& bundleName, int64_t happenTime)

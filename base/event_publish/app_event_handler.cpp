@@ -107,7 +107,9 @@ int AppEventHandler::PostEvent(const AppLaunchInfo& event)
     AddValueToJsonString("appattach_to_appforeground_dur", event.appAttachToAppForegroundDur, jsonStr);
     AddValueToJsonString("startability_appforeground_dur", event.startAbilityAppForegroundDur, jsonStr);
     AddValueToJsonString("appforegr_abilityonforegr_dur", event.appForegrAbilityOnForegrDur, jsonStr);
-    AddValueToJsonString("abilityonforeg_startwindow_dur", event.abilityOnForegStartWindowDur, jsonStr, true);
+    AddValueToJsonString("abilityonforeg_startwindow_dur", event.abilityOnForegStartWindowDur, jsonStr);
+    AddValueToJsonString("abilityonforeg_firstframe_dur", event.abilityonforegFirstFrameDur, jsonStr);
+    AddValueToJsonString("firstframe_splash_dur", event.firstFrameSplashDur, jsonStr, true);
     jsonStr << std::endl;
     EventPublish::GetInstance().PushEvent(uid, "APP_LAUNCH", HiSysEvent::EventType::BEHAVIOR, jsonStr.str());
     return 0;

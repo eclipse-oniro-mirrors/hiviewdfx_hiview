@@ -67,6 +67,7 @@ public:
     static void ReportSurfaceInfo(const SurfaceInfo& surface);
     static void ReportLoadCompleteEvent(const LoadCompleteInfo& eventInfo);
     static void ReportAppForegroundEvent(const std::string& bundleName);
+    static void ReportSplashExitEvent(const std::string& bundleName, int64_t splashExitTime);
 };
 }
 }
