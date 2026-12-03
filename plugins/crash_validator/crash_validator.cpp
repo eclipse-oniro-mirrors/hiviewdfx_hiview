@@ -219,8 +219,8 @@ bool CrashValidator::OnEvent(std::shared_ptr<Event>& event)
         sysEvent->GetEventIntValue("ERROR_CODE") == CRASH_DUMP_LOCAL_REPORT) {
         FaultLogInfoInner info;
         info.time = sysEvent->GetEventUintValue("HAPPEN_TIME");
-        info.id = sysEvent->GetEventUintValue("UID");
-        info.pid = pid;
+        info.id = static_cast<uint32_t>(sysEvent->GetUid());
+        info.pid = sysEvent->GetPid();
         info.faultLogType = CPP_CRASH;
         info.module = StringUtil::UnescapeJsonStringValue(sysEvent->GetEventValue("PROCESS_NAME"));
         auto msg = StringUtil::UnescapeJsonStringValue(sysEvent->GetEventValue("ERROR_MSG"));
