@@ -39,6 +39,10 @@ const EventVersion EVENT_VER {
 };
 constexpr int64_t MAX_FILE_SIZE = 2000000;
 constexpr int32_t UID = 100;
+// 64-bit integers exceeding the 2^53 precision limit of double-based JSON parsers.
+const std::string UINT64_MAX_STR = "18446744073709551615";
+const std::string INT64_MIN_STR = "-9223372036854775808";
+const std::string BIG_UINT_STR = "9007199254740993";
 
 std::string BuildEventStr()
 {
@@ -68,6 +72,26 @@ void BuildCachedEventMap(CachedEventMap& cachedEventMap)
     cachedEventMap.emplace(TEST_DOMAIN, std::vector<std::pair<std::string, std::string>> {
         std::make_pair(TEST_EVENT_NAME, BuildEventStr()),
     });
+}
+
+// Event string containing 64-bit integers that exceed the 2^53 precision limit of
+// double-based JSON parsers. The original text must survive export verbatim.
+std::string BuildBigIntEventStr()
+{
+    return R"~({"domain_":"TEST_DOMAIN","name_":"BIG_INT_EVENT","type_":4,"time_":1746415896989,)~"
+        R"~("UINT64_MAX":)~" + UINT64_MAX_STR +
+        R"~(,"INT64_MIN":)~" + INT64_MIN_STR +
+        R"~(,"BIG_UINT":)~" + BIG_UINT_STR +
+        R"~(,"UINT64_ARR":[)~" + UINT64_MAX_STR + "," + BIG_UINT_STR + "]}";
+}
+
+// Verifies the exported string is a syntactically valid JSON document without
+// relying on cJSON numeric semantics (only structural validity is checked).
+void AssertValidJson(const std::string& jsonStr)
+{
+    cJSON* root = cJSON_Parse(jsonStr.c_str());
+    ASSERT_NE(root, nullptr);
+    cJSON_Delete(root);
 }
 
 void AssertWroteFiles(const std::string& srcFile, const std::string& destFile)
@@ -197,6 +221,86 @@ HWTEST_F(EventExportWriteTest, EventExportWriteTest005, testing::ext::TestSize.L
     } else {
         ASSERT_EQ(deviceId, GenerateDevId());
     }
+}
+
+/**
+ * @tc.name: EventExportWriteTest006
+ * @tc.desc: Test ExportJsonFileBuilder keeps uint64/int64 precision beyond 2^53
+ * @tc.type: FUNC
+ */
+HWTEST_F(EventExportWriteTest, EventExportWriteTest006, testing::ext::TestSize.Level3)
+{
+    CachedEventMap events;
+    events.emplace(TEST_DOMAIN, std::vector<std::pair<std::string, std::string>> {
+        std::make_pair("BIG_INT_EVENT", BuildBigIntEventStr()),
+    });
+    ExportJsonFileBuilder builder(EVENT_VER);
+    std::string buildStr;
+    ASSERT_TRUE(builder.Build(events, buildStr));
+
+    // Original integer literals must be preserved verbatim.
+    ASSERT_NE(buildStr.find(UINT64_MAX_STR), std::string::npos);
+    ASSERT_NE(buildStr.find(INT64_MIN_STR), std::string::npos);
+    ASSERT_NE(buildStr.find(BIG_UINT_STR), std::string::npos);
+    ASSERT_NE(buildStr.find("[" + UINT64_MAX_STR + "," + BIG_UINT_STR + "]"), std::string::npos);
+
+    // Whole document must still be valid JSON.
+    AssertValidJson(buildStr);
+}
+
+/**
+ * @tc.name: EventExportWriteTest007
+ * @tc.desc: Test ExportJsonFileBuilder with multiple events and multiple domains
+ * @tc.type: FUNC
+ */
+HWTEST_F(EventExportWriteTest, EventExportWriteTest007, testing::ext::TestSize.Level3)
+{
+    CachedEventMap events;
+    events.emplace(TEST_DOMAIN, std::vector<std::pair<std::string, std::string>> {
+        std::make_pair(TEST_EVENT_NAME, BuildEventStr()),
+        std::make_pair("BIG_INT_EVENT", BuildBigIntEventStr()),
+    });
+    events.emplace("TEST_DOMAIN_2", std::vector<std::pair<std::string, std::string>> {
+        std::make_pair(TEST_EVENT_NAME, BuildEventStr()),
+    });
+    ExportJsonFileBuilder builder(EVENT_VER);
+    std::string buildStr;
+    ASSERT_TRUE(builder.Build(events, buildStr));
+
+    // Both domains are exported.
+    ASSERT_NE(buildStr.find("\"NAME\":\"TEST_DOMAIN\""), std::string::npos);
+    ASSERT_NE(buildStr.find("\"NAME\":\"TEST_DOMAIN_2\""), std::string::npos);
+
+    // Large integers from the multi-event domain remain intact.
+    ASSERT_NE(buildStr.find(UINT64_MAX_STR), std::string::npos);
+    ASSERT_NE(buildStr.find(INT64_MIN_STR), std::string::npos);
+    ASSERT_NE(buildStr.find(BIG_UINT_STR), std::string::npos);
+
+    AssertValidJson(buildStr);
+}
+
+/**
+ * @tc.name: EventExportWriteTest008
+ * @tc.desc: Test ExportJsonFileBuilder with empty event vectors and empty map
+ * @tc.type: FUNC
+ */
+HWTEST_F(EventExportWriteTest, EventExportWriteTest008, testing::ext::TestSize.Level3)
+{
+    // Domain with an empty events vector must be skipped, leaving DOMAINS empty.
+    CachedEventMap emptyEventsMap;
+    emptyEventsMap.emplace(TEST_DOMAIN, std::vector<std::pair<std::string, std::string>> {});
+    ExportJsonFileBuilder builder(EVENT_VER);
+    std::string buildStr;
+    ASSERT_TRUE(builder.Build(emptyEventsMap, buildStr));
+    ASSERT_NE(buildStr.find("\"DOMAINS\":[]"), std::string::npos);
+    AssertValidJson(buildStr);
+
+    // Completely empty CachedEventMap must also succeed with an empty DOMAINS array.
+    CachedEventMap emptyMap;
+    std::string emptyBuildStr;
+    ASSERT_TRUE(builder.Build(emptyMap, emptyBuildStr));
+    ASSERT_NE(emptyBuildStr.find("\"DOMAINS\":[]"), std::string::npos);
+    AssertValidJson(emptyBuildStr);
 }
 } // namespace HiviewDFX
 } // namespace OHOS

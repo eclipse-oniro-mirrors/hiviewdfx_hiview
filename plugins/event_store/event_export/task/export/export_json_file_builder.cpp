@@ -105,39 +105,30 @@ cJSON* CreateSystemObj(const EventVersion& eventVersion)
 cJSON* CreateEventsJsonArray(const std::string& domain,
     const std::vector<std::pair<std::string, std::string>>& events)
 {
-    // events
+    if (events.empty()) {
+        HIVIEW_LOGW("events is empty.");
+        return nullptr;
+    }
     cJSON* eventsJsonArray = cJSON_CreateArray();
     if (eventsJsonArray == nullptr) {
         HIVIEW_LOGE("failed to create events json array");
         return nullptr;
     }
-    cJSON* dataJsonArray = cJSON_CreateArray();
-    if (dataJsonArray == nullptr) {
-        HIVIEW_LOGE("failed to create data json array");
-        cJSON_Delete(eventsJsonArray);
-        return nullptr;
-    }
-    for (const auto& event : events) {
-        cJSON* eventItem = cJSON_Parse(event.second.c_str());
-        if (FocusedEventUtil::IsFocusedEvent(domain, event.first)) {
-            HIVIEW_LOGI("write event to json: [%{public}s|%{public}s]", domain.c_str(),
-                event.first.c_str());
-        }
-        if (eventItem == nullptr) {
-            HIVIEW_LOGW("failed to create json for event: [%{public}s|%{public}s]", domain.c_str(),
-                event.first.c_str());
-            continue;
-        }
-        cJSON_AddItemToArray(dataJsonArray, eventItem);
-    }
     cJSON* anonymousJsonObj = cJSON_CreateObject();
     if (anonymousJsonObj == nullptr) {
         HIVIEW_LOGE("failed to create anonymousJsonObj json object");
-        cJSON_Delete(dataJsonArray);
         cJSON_Delete(eventsJsonArray);
         return nullptr;
     }
-    cJSON_AddItemToObjectCS(anonymousJsonObj, DATA_KEY, dataJsonArray);
+    std::string dataArrStr = "[";
+    for (const auto& event : events) {
+        if (FocusedEventUtil::IsFocusedEvent(domain, event.first)) {
+            HIVIEW_LOGI("write event to json: [%{public}s|%{public}s]", domain.c_str(), event.first.c_str());
+        }
+        dataArrStr.append(event.second).append(",");
+    }
+    dataArrStr.back() = ']';
+    cJSON_AddRawToObject(anonymousJsonObj, DATA_KEY, dataArrStr.c_str());
     cJSON_AddItemToArray(eventsJsonArray, anonymousJsonObj);
     return eventsJsonArray;
 }
