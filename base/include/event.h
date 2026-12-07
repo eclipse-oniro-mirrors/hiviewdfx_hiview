@@ -143,6 +143,7 @@ public:
     std::string spanId_;
     std::string parentSpanId_;
     std::string traceFlag_;
+    bool allowSubscribe_ = true;
     std::shared_ptr<EventRaw::RawData> rawData_ = nullptr;
     void SetValue(const std::string &name, const std::string &value);
     void SetValue(const std::string &name, int32_t value);

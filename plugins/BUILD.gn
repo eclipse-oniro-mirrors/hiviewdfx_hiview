@@ -26,6 +26,7 @@ group("unittest") {
     "reliability/boot_detector:unittest",
     "reliability/leak_detectors:unittest",
     "reliability/liborphanmem:unittest",
+    "sys_dispatcher:unittest",
     "sysevent_source:unittest",
     "unified_collector:unittest",
     "usage_event_report:unittest",

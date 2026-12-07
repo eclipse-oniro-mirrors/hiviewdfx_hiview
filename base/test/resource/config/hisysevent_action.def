@@ -1,0 +1,63 @@
+{
+    "FIRST_TEST_DOMAIN": {
+        "FIRST_TEST_NAME": {
+            "__BASE": {
+                "type": "FAULT",
+                "level": "CRITICAL",
+                "desc": "test"
+            }
+        },
+        "SECOND_TEST_NAME": {
+            "__BASE": {
+                "type": "FAULT",
+                "level": "CRITICAL",
+                "desc": "test",
+                "action": 1
+            }
+        }
+    },
+    "SECOND_TEST_DOMAIN": {
+        "FIRST_TEST_NAME": {
+            "__BASE": {
+                "type": "FAULT",
+                "level": "CRITICAL",
+                "desc": "test",
+                "action": "just a string"
+            }
+        },
+        "SECOND_TEST_NAME": {
+            "__BASE": {
+                "type": "FAULT",
+                "level": "CRITICAL",
+                "desc": "test",
+                "action": 8
+            }
+        }
+    },
+    "THIRD_TEST_DOMAIN": {
+        "THIRD_TEST_NAME": {
+            "__BASE": {
+                "type": "FAULT",
+                "level": "CRITICAL",
+                "desc": "test",
+                "action": 0
+            }
+        },
+        "FORTH_TEST_NAME": {
+            "__BASE": {
+                "type": "FAULT",
+                "level": "CRITICAL",
+                "desc": "test",
+                "action": 2
+            }
+        },
+        "FIFTH_TEST_NAME": {
+            "__BASE": {
+                "type": "FAULT",
+                "level": "CRITICAL",
+                "desc": "test",
+                "action": 3
+            }
+        }
+    }
+}

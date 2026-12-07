@@ -34,15 +34,17 @@
 
 namespace OHOS {
 namespace HiviewDFX {
-constexpr uint8_t INVALID_EVENT_TYPE = std::numeric_limits<uint8_t>::max();
-constexpr uint8_t DEFAULT_EVENT_TYPE = 0;
-constexpr uint8_t DEFAULT_PRIVACY = 4;
-constexpr uint8_t DEFAULT_PRESERVE_VAL = 1;
-constexpr uint8_t DEFAULT_COLLECT_VAL = 0;
-constexpr int16_t DEFAULT_REPORT_INTERVAL = 0;
-constexpr uint8_t MINOR_LEVEL_VAL = 0;
-constexpr uint8_t CRITICAL_LEVEL_VAL = 1;
-constexpr int16_t SYS_EVENT_DEF_MAP_MAX_SIZE = 3000;
+inline constexpr uint8_t INVALID_EVENT_TYPE = std::numeric_limits<uint8_t>::max();
+inline constexpr uint8_t DEFAULT_EVENT_TYPE = 0;
+inline constexpr uint8_t DEFAULT_PRIVACY = 4;
+inline constexpr uint8_t DEFAULT_PRESERVE_VAL = 1;
+inline constexpr uint8_t DEFAULT_COLLECT_VAL = 0;
+inline constexpr int16_t DEFAULT_REPORT_INTERVAL = 0;
+inline constexpr uint8_t MINOR_LEVEL_VAL = 0;
+inline constexpr uint8_t CRITICAL_LEVEL_VAL = 1;
+inline constexpr int16_t SYS_EVENT_DEF_MAP_MAX_SIZE = 3000;
+inline constexpr uint8_t SYS_PROCESS_EVENT = 1;
+inline constexpr uint8_t SUPPORT_SUBSCRIBE_EVENT = 3;
 inline constexpr char MINOR_LEVEL_STR[] = "MINOR";
 inline constexpr char CRITICAL_LEVEL_STR[] = "CRITICAL";
 
@@ -53,10 +55,10 @@ struct KeyConfig {
     uint8_t privacy : 3;
     uint8_t preserve : 1;
     uint8_t collect : 1;
+    uint8_t action : 2;
 
-    KeyConfig(uint8_t type = DEFAULT_EVENT_TYPE, uint8_t level = MINOR_LEVEL_VAL, uint8_t privacy = DEFAULT_PRIVACY,
-        uint8_t preserve = DEFAULT_PRESERVE_VAL, uint8_t collect = DEFAULT_COLLECT_VAL)
-        : type(type), level(level), privacy(privacy), preserve(preserve), collect(collect) {}
+    KeyConfig() : type(DEFAULT_EVENT_TYPE), level(MINOR_LEVEL_VAL), privacy(DEFAULT_PRIVACY),
+        preserve(DEFAULT_PRESERVE_VAL), collect(DEFAULT_COLLECT_VAL), action(SUPPORT_SUBSCRIBE_EVENT) {}
 
     uint8_t GetType() const
     {
@@ -91,6 +93,7 @@ public:
     std::string GetTagByDomainAndName(const std::string& domain, const std::string& name);
     uint8_t GetTypeByDomainAndName(const std::string& domain, const std::string& name);
     bool GetPreserveByDomainAndName(const std::string& domain, const std::string& name);
+    uint8_t GetActionByDomainAndName(const std::string& domain, const std::string& name);
     void OnConfigUpdate();
     std::optional<BaseInfo> GetDefinedBaseInfoByDomainName(const std::string& domain, const std::string& name);
     void GetAllCollectEvents(ExportEventList& list, int16_t reportInterval);

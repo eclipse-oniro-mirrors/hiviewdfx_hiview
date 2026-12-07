@@ -73,8 +73,10 @@ bool SysEventDispatcher::OnEvent(std::shared_ptr<Event> &event)
     if (sysEvent == nullptr) {
         return false;
     }
-    DispatchEvent(sysEvent);
-    SysEventServiceAdapter::OnSysEvent(sysEvent);
+    if (event->allowSubscribe_) {
+        DispatchEvent(sysEvent);
+        SysEventServiceAdapter::OnSysEvent(sysEvent);
+    }
     return true;
 }
 } // namespace HiviewDFX

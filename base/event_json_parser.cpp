@@ -41,6 +41,7 @@ constexpr char PRIVACY[] = "privacy";
 constexpr char PRESERVE[] = "preserve";
 constexpr char COLLECT[] = "collect";
 constexpr char REPORT_INTERVAL[] = "reportInterval";
+constexpr char ACTION[] = "action";
 const std::map<std::string, uint8_t> EVENT_TYPE_MAP = {
     {"FAULT", 0}, {"STATISTIC", 1}, {"SECURITY", 2}, {"BEHAVIOR", 3}
 };
@@ -133,6 +134,15 @@ bool GetEventInCache(std::shared_ptr<DOMAIN_INFO_MAP> sysEventDefMap, const std:
     outBaseInfo = nameIter->second;
     return true;
 }
+
+inline void ParseActionFromBaseInfo(KeyConfig& keyConfig, const Json::Value& baseJsonInfo)
+{
+    int action = baseJsonInfo[ACTION].asInt();
+    if ((action < static_cast<int>(SYS_PROCESS_EVENT)) || (action > static_cast<int>(SUPPORT_SUBSCRIBE_EVENT))) {
+        action = SUPPORT_SUBSCRIBE_EVENT;
+    }
+    keyConfig.action = static_cast<uint8_t>(action);
+}
 }
 
 EventJsonParser::EventJsonParser(): sysEventDefMap_(std::make_shared<DOMAIN_INFO_MAP>()),
@@ -154,6 +164,12 @@ uint8_t EventJsonParser::GetTypeByDomainAndName(const std::string& domain, const
 {
     auto baseInfo = GetDefinedBaseInfoByDomainName(domain, name);
     return baseInfo.has_value() ? baseInfo->keyConfig.GetType() : INVALID_EVENT_TYPE;
+}
+
+uint8_t EventJsonParser::GetActionByDomainAndName(const std::string& domain, const std::string& name)
+{
+    auto baseInfo = GetDefinedBaseInfoByDomainName(domain, name);
+    return baseInfo.has_value() ? baseInfo->keyConfig.action : SUPPORT_SUBSCRIBE_EVENT;
 }
 
 bool EventJsonParser::GetPreserveByDomainAndName(const std::string& domain, const std::string& name)
@@ -243,7 +259,6 @@ BaseInfo EventJsonParser::ParseBaseConfig(const Json::Value& eventNameJson) cons
         HIVIEW_LOGD("__BASE definition is invalid.");
         return baseInfo;
     }
-
     Json::Value baseJsonInfo = eventNameJson[BASE];
     if (!baseJsonInfo.isObject() || !HasStringMember(baseJsonInfo, TYPE)) {
         HIVIEW_LOGD("type is not defined in __BASE.");
@@ -256,25 +271,26 @@ BaseInfo EventJsonParser::ParseBaseConfig(const Json::Value& eventNameJson) cons
         return baseInfo;
     }
     baseInfo.keyConfig.type = EVENT_TYPE_MAP.at(typeDes);
-
+    if (HasIntMember(baseJsonInfo, ACTION)) {
+        ParseActionFromBaseInfo(baseInfo.keyConfig, baseJsonInfo);
+    } else {
+        baseInfo.keyConfig.action = SUPPORT_SUBSCRIBE_EVENT;
+    }
     if (!HasStringMember(baseJsonInfo, LEVEL)) {
         HIVIEW_LOGD("level is not defined in __BASE.");
         return baseInfo;
     }
     baseInfo.keyConfig.level = baseJsonInfo[LEVEL].asString() == CRITICAL_LEVEL_STR ? CRITICAL_LEVEL_VAL
         : MINOR_LEVEL_VAL;
-
     if (HasStringMember(baseJsonInfo, TAG)) {
         SetTagOfBaseInfo(baseInfo, baseJsonInfo[TAG].asString());
     }
     if (HasIntMember(baseJsonInfo, REPORT_INTERVAL)) {
         baseInfo.reportInterval = static_cast<int16_t>(baseJsonInfo[REPORT_INTERVAL].asInt());
     }
-
     if (HasUIntMember(baseJsonInfo, PRIVACY)) {
         baseInfo.keyConfig.privacy = static_cast<uint8_t>(baseJsonInfo[PRIVACY].asUInt());
     }
-
     VersionConfigParser parser(baseJsonInfo);
     baseInfo.keyConfig.preserve = parser.ShouldPreserve();
     baseInfo.keyConfig.collect = parser.ShouldCollect();
