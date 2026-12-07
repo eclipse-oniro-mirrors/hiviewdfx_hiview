@@ -60,10 +60,10 @@ constexpr const char* const BUNDLE_VERSION = "bundle_version";
 constexpr const char* const CRASH_TYPE = "crash_type";
 constexpr const char* const PID = "pid";
 constexpr const char* const IS_BUSINESS_JANK = "is_business_jank";
-constexpr int32_t DEFAULT_LINK_FILE_NUM = 10;
-constexpr int32_t MAX_LINK_FILE_NUM = 100;
 constexpr const char* WATCHER_CONFIG_DIR = "files/watcherConfig";
 constexpr const char* EVENT_CONFIG_DIR = "files/eventConfig";
+constexpr int32_t DEFAULT_LINK_FILE_NUM = 10;
+constexpr int32_t MAX_LINK_FILE_NUM = 100;
 constexpr uint64_t MAX_FILE_SIZE = 5 * 1024 * 1024; // 5M
 constexpr uint64_t DMP_MAX_FILE_SIZE = 35 * 1024 * 1024; // 35M
 constexpr uint64_t WATCHDOG_MAX_FILE_SIZE = 10 * 1024 * 1024; // 10M
@@ -379,21 +379,74 @@ void SaveLinkExternalLog(Json::Value& eventJson, const std::string& path, const 
     eventJson[LINK_EXTERNAL_LOG].append(linkExternalLogJson);
 }
 
+struct ExternalLogCopyContext {
+    int32_t uid;
+    const ExternalLogInfo& externalLogInfo;
+    Json::Value& eventJson;
+    uint32_t maxFileSizeBytes;
+    bool needRefined;
+    // watchdog events (EVENT_SCROLL_JANK, EVENT_MAIN_THREAD_JANK) should keep the original external_log path
+    bool needLinkExternalLog;
+    uint64_t dirSize;
+    bool logOverLimit = false;
+    Json::Value externalLogJson;
+};
+
+void CopySingleExternalLog(const std::string& curLogPath, uint64_t fileSize, ExternalLogCopyContext& context,
+    std::vector<std::string>& linkExternalLogs)
+{
+    const ExternalLogInfo& externalLogInfo = context.externalLogInfo;
+    Json::Value& eventJson = context.eventJson;
+    std::string desFileName = GetDesFileName(eventJson[PARAM_PROPERTY], eventJson[NAME_PROPERTY].asString(),
+        externalLogInfo);
+    RefineLogFilePaths(eventJson, curLogPath, desFileName, context.needRefined);
+    if (IsDmpFile(curLogPath)) {
+        desFileName = StringUtil::ReplaceStr(desFileName, ".log", ".dmp");
+    }
+    if (eventJson[NAME_PROPERTY].asString() == HiAppEvent::EVENT_CPU_USAGE_HIGH) {
+        desFileName = FileUtil::ExtractFileName(curLogPath);
+    }
+    if (desFileName.empty()) {
+        return;
+    }
+
+    std::string destPath = externalLogInfo.sandBoxLogPath + "/" + desFileName;
+    if (context.needLinkExternalLog) {
+        GetLinkFileName(desFileName, externalLogInfo.observerNum, linkExternalLogs);
+    }
+    if (!CopyExternalLog(context.uid, curLogPath, destPath, context.maxFileSizeBytes, linkExternalLogs)) {
+        return;
+    }
+
+    context.dirSize += fileSize;
+    std::string path = "/data/storage/el2/log/" + externalLogInfo.subPath;
+    context.externalLogJson.append(path + "/" + desFileName);
+    if (context.needLinkExternalLog) {
+        SaveLinkExternalLog(eventJson, path, externalLogInfo.sandBoxLogPath, linkExternalLogs);
+    }
+    HIVIEW_LOGI("move log file to sandBoxLogPath successful.");
+}
+
 void CopyExternalLogsToSandBox(int32_t uid, const ExternalLogInfo& externalLogInfo, Json::Value& eventJson,
     uint32_t maxFileSizeBytes, bool needRefined)
 {
-    uint64_t dirSize = GetFolderSize(externalLogInfo.sandBoxLogPath);
-    bool logOverLimit = false;
-    Json::Value externalLogJson(Json::arrayValue);
+    ExternalLogCopyContext context{
+        .uid = uid,
+        .externalLogInfo = externalLogInfo,
+        .eventJson = eventJson,
+        .maxFileSizeBytes = maxFileSizeBytes,
+        .needRefined = needRefined,
+        .needLinkExternalLog = externalLogInfo.subPath != "watchdog",
+        .dirSize = GetFolderSize(externalLogInfo.sandBoxLogPath),
+        .logOverLimit = false,
+        .externalLogJson = Json::arrayValue
+    };
     const Json::Value& externalLogArr = eventJson[PARAM_PROPERTY][EXTERNAL_LOG];
     std::vector<std::vector<std::string>> linkExternalLogs(externalLogArr.size());
     for (Json::ArrayIndex i = 0; i < externalLogArr.size(); ++i) {
-        std::string curLogPath;
-        if (externalLogArr[i].isString()) {
-            curLogPath = externalLogArr[i].asString();
-        }
-        if (CheckInSandBoxLog(curLogPath, externalLogInfo.sandBoxLogPath, externalLogJson, logOverLimit,
-            eventJson[NAME_PROPERTY].asString())) {
+        std::string curLogPath = externalLogArr[i].isString() ? externalLogArr[i].asString() : "";
+        if (CheckInSandBoxLog(curLogPath, externalLogInfo.sandBoxLogPath, context.externalLogJson,
+            context.logOverLimit, eventJson[NAME_PROPERTY].asString())) {
             continue;
         }
         if (curLogPath.empty() || !VerifyPathSecurity(curLogPath)) {
@@ -401,35 +454,16 @@ void CopyExternalLogsToSandBox(int32_t uid, const ExternalLogInfo& externalLogIn
             continue;
         }
         uint64_t fileSize = FileUtil::GetFileSize(curLogPath);
-        if (fileSize <= externalLogInfo.maxFileSize - dirSize) {
-            std::string desFileName = GetDesFileName(eventJson[PARAM_PROPERTY],
-                eventJson[NAME_PROPERTY].asString(), externalLogInfo);
-            RefineLogFilePaths(eventJson, curLogPath, desFileName, needRefined);
-            if (IsDmpFile(curLogPath)) {
-                desFileName = StringUtil::ReplaceStr(desFileName, ".log", ".dmp");
-            }
-            if (eventJson[NAME_PROPERTY].asString() == HiAppEvent::EVENT_CPU_USAGE_HIGH) {
-                desFileName = FileUtil::ExtractFileName(curLogPath);
-            }
-            std::string destPath = externalLogInfo.sandBoxLogPath + "/" + desFileName;
-            GetLinkFileName(desFileName, externalLogInfo.observerNum, linkExternalLogs[i]);
-            if (desFileName != "" &&
-                CopyExternalLog(uid, curLogPath, destPath, maxFileSizeBytes, linkExternalLogs[i])) {
-                dirSize += fileSize;
-                std::string path = "/data/storage/el2/log/" + externalLogInfo.subPath;
-                externalLogJson.append(path + "/" + desFileName);
-                SaveLinkExternalLog(eventJson, path, externalLogInfo.sandBoxLogPath, linkExternalLogs[i]);
-                HIVIEW_LOGI("move log file to sandBoxLogPath successful.");
-            }
-        } else {
+        if (fileSize > externalLogInfo.maxFileSize - context.dirSize) {
             HIVIEW_LOGE("sand box log dir overlimit file, dirSzie=%{public}" PRIu64 ", limitSize=%{public}" PRIu64,
-                dirSize, externalLogInfo.maxFileSize);
-            logOverLimit = true;
+                context.dirSize, externalLogInfo.maxFileSize);
+            context.logOverLimit = true;
             break;
         }
+        CopySingleExternalLog(curLogPath, fileSize, context, linkExternalLogs[i]);
     }
-    eventJson[PARAM_PROPERTY][LOG_OVER_LIMIT] = logOverLimit;
-    eventJson[PARAM_PROPERTY][EXTERNAL_LOG] = externalLogJson;
+    eventJson[PARAM_PROPERTY][LOG_OVER_LIMIT] = context.logOverLimit;
+    eventJson[PARAM_PROPERTY][EXTERNAL_LOG] = context.externalLogJson;
 }
 
 void SaveLogToSandBox(int32_t uid, const std::string& pathHolder, Json::Value& eventJson, uint32_t maxFileSizeBytes,
