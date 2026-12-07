@@ -55,7 +55,9 @@ ohos_source_set("sys_dispatcher") {
 
 group("unittest") {
   testonly = true
-  deps = []
+  deps = [
+    "test/unittest/common:SysEventDispatcherTest",
+  ]
 }
 
 group("moduletest") {

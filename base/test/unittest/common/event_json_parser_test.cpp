@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2023-2025 Huawei Device Co., Ltd.
+ * Copyright (c) 2023-2026 Huawei Device Co., Ltd.
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -230,6 +230,62 @@ HWTEST_F(EventJsonParserTest, EventJsonParserTest004, testing::ext::TestSize.Lev
     ASSERT_TRUE(invalidBaseInfo.has_value());
     ASSERT_EQ(EventJsonParser::GetInstance()->GetTagByDomainAndName("NON_OBJECT_EVENT_DOMAIN",
         "INVALID_NON_OBJECT_EVENT"), "");
+}
+
+/**
+ * @tc.name: EventJsonParserTest005
+ * @tc.desc: parse action from def
+ * @tc.type: FUNC
+ * @tc.require: IBIY90
+ */
+HWTEST_F(EventJsonParserTest, EventJsonParserTest005, testing::ext::TestSize.Level0)
+{
+    RenameDefFile("hisysevent_action.def", "hisysevent.def");
+    RemoveConfigVerFile();
+    EventJsonParser::GetInstance()->ReadDefFile(); // init to read def file
+
+    EventJsonParser::GetInstance()->OnConfigUpdate();
+
+    // the valid event in the same domain should be parsed correctly
+    auto action = EventJsonParser::GetInstance()->GetActionByDomainAndName(FIRST_TEST_DOMAIN, FIRST_TEST_NAME);
+    ASSERT_EQ(action, SUPPORT_SUBSCRIBE_EVENT);
+    action = EventJsonParser::GetInstance()->GetActionByDomainAndName(FIRST_TEST_DOMAIN, SECOND_TEST_NAME);
+    ASSERT_EQ(action, SYS_PROCESS_EVENT);
+    action = EventJsonParser::GetInstance()->GetActionByDomainAndName(SECOND_TEST_DOMAIN, FIRST_TEST_NAME);
+    ASSERT_EQ(action, SUPPORT_SUBSCRIBE_EVENT);
+    action = EventJsonParser::GetInstance()->GetActionByDomainAndName(SECOND_TEST_DOMAIN, SECOND_TEST_NAME);
+    ASSERT_EQ(action, SUPPORT_SUBSCRIBE_EVENT);
+}
+
+/**
+ * @tc.name: EventJsonParserTest006
+ * @tc.desc: parse action boundary values from def
+ * @tc.type: FUNC
+ * @tc.require: IBIY90
+ */
+HWTEST_F(EventJsonParserTest, EventJsonParserTest006, testing::ext::TestSize.Level0)
+{
+    RenameDefFile("hisysevent_action.def", "hisysevent.def");
+    RemoveConfigVerFile();
+    EventJsonParser::GetInstance()->ReadDefFile(); // init to read def file
+
+    EventJsonParser::GetInstance()->OnConfigUpdate();
+
+    // action=0 is below SYS_PROCESS_EVENT, should be clamped to SUPPORT_SUBSCRIBE_EVENT
+    auto action = EventJsonParser::GetInstance()->GetActionByDomainAndName("THIRD_TEST_DOMAIN", THIRD_TEST_NAME);
+    ASSERT_EQ(action, SUPPORT_SUBSCRIBE_EVENT);
+    // action=2 is within valid range [1, 3], should be kept as-is
+    action = EventJsonParser::GetInstance()->GetActionByDomainAndName("THIRD_TEST_DOMAIN", FORTH_TEST_NAME);
+    ASSERT_EQ(action, static_cast<uint8_t>(2));
+    // action=3 equals SUPPORT_SUBSCRIBE_EVENT, should be kept as-is
+    action = EventJsonParser::GetInstance()->GetActionByDomainAndName("THIRD_TEST_DOMAIN", "FIFTH_TEST_NAME");
+    ASSERT_EQ(action, SUPPORT_SUBSCRIBE_EVENT);
+    // non-existent domain should return default SUPPORT_SUBSCRIBE_EVENT
+    action = EventJsonParser::GetInstance()->GetActionByDomainAndName("NON_EXISTENT_DOMAIN", "NON_EXISTENT_NAME");
+    ASSERT_EQ(action, SUPPORT_SUBSCRIBE_EVENT);
+    // non-existent name in valid domain should return default SUPPORT_SUBSCRIBE_EVENT
+    action = EventJsonParser::GetInstance()->GetActionByDomainAndName("THIRD_TEST_DOMAIN", "NON_EXISTENT_NAME");
+    ASSERT_EQ(action, SUPPORT_SUBSCRIBE_EVENT);
 }
 } // namespace HiviewDFX
 } // namespace OHOS

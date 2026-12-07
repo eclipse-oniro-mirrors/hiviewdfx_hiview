@@ -24,7 +24,43 @@
 namespace OHOS {
 namespace HiviewDFX {
 REGISTER(SysEventSource);
+namespace {
 DEFINE_LOG_TAG("SysEventSource");
+constexpr int32_t SYS_APP_UID_THRESHOLD = 10000;
+
+bool PublishEventToMatchedPipeline(const PipelineConfigMap& pipelineRules,
+    const std::map<std::string, std::shared_ptr<Pipeline>>& pipelineMap,
+    std::shared_ptr<PipelineEvent> event)
+{
+    for (auto it = pipelineRules.begin(); it != pipelineRules.end(); it++) {
+        auto pipelineIter = pipelineMap.find(it->first);
+        auto dispatchRule = it->second;
+        if ((pipelineIter != pipelineMap.end()) && dispatchRule->FindEvent(event->domain_, event->eventName_)) {
+            if (pipelineIter->second == nullptr) {
+                continue;
+            }
+            pipelineIter->second->ProcessEvent(event);
+            return true;
+        }
+    }
+    return false;
+}
+
+bool PublishEventToDefaultPipeline(const std::map<std::string, std::shared_ptr<Pipeline>>& pipelineMap,
+    std::shared_ptr<PipelineEvent> event)
+{
+    auto iter = pipelineMap.find("SysEventPipeline");
+    if (iter == pipelineMap.end()) {
+        HIVIEW_LOGW("default SysEventPipeline does not exist");
+        return false;
+    }
+    if (iter->second == nullptr) {
+        return false;
+    }
+    iter->second->ProcessEvent(event);
+    return true;
+}
+}
 
 void SysEventReceiver::HandlerEvent(std::shared_ptr<EventRaw::RawData> rawData)
 {
@@ -32,9 +68,9 @@ void SysEventReceiver::HandlerEvent(std::shared_ptr<EventRaw::RawData> rawData)
         HIVIEW_LOGW("raw data of sys event is null");
         return;
     }
-    std::shared_ptr<PipelineEvent> event = std::make_shared<SysEvent>("SysEventSource",
+    auto event = std::make_shared<SysEvent>("SysEventSource",
         static_cast<PipelineEventProducer*>(&eventSource), rawData);
-    eventSource.PublishPipelineEvent(event);
+    eventSource.HandlerEvent(event);
 }
 
 void SysEventSource::OnLoad()
@@ -76,34 +112,40 @@ void SysEventSource::PauseDispatch(std::weak_ptr<Plugin> plugin)
     }
 }
 
+void SysEventSource::HandlerEvent(std::shared_ptr<SysEvent> event)
+{
+    if (event == nullptr) {
+        HIVIEW_LOGW("invalid sys event");
+        return;
+    }
+    if (event->GetUid() < SYS_APP_UID_THRESHOLD) {
+        PublishPipelineEvent(event);
+        return;
+    }
+    uint8_t action = EventJsonParser::GetInstance()->GetActionByDomainAndName(event->domain_, event->eventName_);
+    if (action == SYS_PROCESS_EVENT) {
+        HIVIEW_LOGW("normal hap isn't allowed to write sys process event");
+        return;
+    }
+    event->allowSubscribe_ = (action == SUPPORT_SUBSCRIBE_EVENT);
+    PublishPipelineEvent(event);
+}
+
 bool SysEventSource::PublishPipelineEvent(std::shared_ptr<PipelineEvent> event)
 {
     platformMonitor_.Breaking();
-
     auto context = GetHiviewContext();
     HiviewPlatform* hiviewPlatform = static_cast<HiviewPlatform*>(context);
     if (hiviewPlatform == nullptr) {
         HIVIEW_LOGW("hiviewPlatform is null");
         return false;
     }
-    auto const &pipelineRules = hiviewPlatform->GetPipelineConfigMap();
-    auto const &pipelineMap = hiviewPlatform->GetPipelineMap();
-    for (auto it = pipelineRules.begin(); it != pipelineRules.end(); it++) {
-        std::string pipelineName = it->first;
-        auto dispatchRule = it->second;
-        if (dispatchRule->FindEvent(event->domain_, event->eventName_)) {
-            pipelineMap.at(pipelineName)->ProcessEvent(event);
-            return true;
-        }
+    const auto& pipelineRules = hiviewPlatform->GetPipelineConfigMap();
+    const auto& pipelineMap = hiviewPlatform->GetPipelineMap();
+    if (event->allowSubscribe_ && PublishEventToMatchedPipeline(pipelineRules, pipelineMap, event)) {
+        return true;
     }
-
-    constexpr char defaultPipeline[] = "SysEventPipeline";
-    if (pipelineMap.find(defaultPipeline) == pipelineMap.end()) {
-        HIVIEW_LOGW("default %{public}s does not exist", defaultPipeline);
-        return false;
-    }
-    pipelineMap.at(defaultPipeline)->ProcessEvent(event);
-    return true;
+    return PublishEventToDefaultPipeline(pipelineMap, event);
 }
 } // namespace HiviewDFX
 } // namespace OHOS

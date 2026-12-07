@@ -83,7 +83,10 @@ ohos_source_set("sysevent_source") {
 
 group("unittest") {
   testonly = true
-  deps = [ "test/unittest/common:EventServerTest" ]
+  deps = [
+    "test/unittest/common:EventServerTest",
+    "test/unittest/common:SysEventSourceTest",
+  ]
 }
 
 group("moduletest") {

@@ -107,7 +107,7 @@ template void SysEvent::SetEventValue<uint64_t>(const std::string&, uint64_t, bo
 SysEvent::SysEvent(const std::string& sender, PipelineEventProducer* handler,
     std::shared_ptr<EventRaw::RawData> rawData, int64_t seq,
     const std::string& sysVersion, const std::string& patchVersion)
-    : PipelineEvent(sender, handler), eventType_(0), preserve_(true), log_(0),  seq_(seq)
+    : PipelineEvent(sender, handler), eventType_(0), preserve_(true), log_(0), seq_(seq)
 {
     messageType_ = Event::MessageType::SYS_EVENT;
     if (rawData == nullptr || rawData->GetData() == nullptr ||

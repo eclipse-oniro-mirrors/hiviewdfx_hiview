@@ -21,6 +21,7 @@
             <option name="push" value="config/hisysevent_with_collect.def -> /data/system/hiview/" src="res"/>
             <option name="push" value="config/hisysevent_non_object_event.def -> /data/system/hiview/" src="res"/>
             <option name="push" value="config/hiview_config_version -> /data/system/hiview/" src="res"/>
+            <option name="push" value="config/hisysevent_action.def -> /data/system/hiview/" src="res"/>
         </preparer>
         <cleaner>
             <option name="shell" value="rm -rf /data/system/hiview/hisysevent_invalid.def"/>

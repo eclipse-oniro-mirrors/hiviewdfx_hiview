@@ -1,0 +1,35 @@
+{
+    "TEST_DOMAIN": {
+        "NO_ACTION_EVENT": {
+            "__BASE": {
+                "type": "FAULT",
+                "level": "CRITICAL",
+                "desc": "test"
+            }
+        },
+        "SYS_PROCESS_EVENT_NAME": {
+            "__BASE": {
+                "type": "FAULT",
+                "level": "CRITICAL",
+                "desc": "test",
+                "action": 1
+            }
+        },
+        "SUBSCRIBE_EVENT_NAME": {
+            "__BASE": {
+                "type": "FAULT",
+                "level": "CRITICAL",
+                "desc": "test",
+                "action": 3
+            }
+        },
+        "OTHER_ACTION_EVENT_NAME": {
+            "__BASE": {
+                "type": "FAULT",
+                "level": "CRITICAL",
+                "desc": "test",
+                "action": 2
+            }
+        }
+    }
+}

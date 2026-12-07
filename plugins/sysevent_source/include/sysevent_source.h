@@ -23,6 +23,7 @@
 #include "event_source.h"
 #include "platform_monitor.h"
 #include "sys_event_service_adapter.h"
+#include "sys_event.h"
 
 namespace OHOS {
 namespace HiviewDFX {
@@ -43,9 +44,11 @@ public:
     void StartEventSource() override;
     void Recycle(PipelineEvent *event) override;
     void PauseDispatch(std::weak_ptr<Plugin> plugin) override;
-    bool PublishPipelineEvent(std::shared_ptr<PipelineEvent> event);
+    void HandlerEvent(std::shared_ptr<SysEvent> event);
 
 private:
+    bool PublishPipelineEvent(std::shared_ptr<PipelineEvent> event);
+
     EventServer eventServer_;
     PlatformMonitor platformMonitor_;
 };
