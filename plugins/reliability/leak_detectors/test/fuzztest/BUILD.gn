@@ -1,0 +1,223 @@
+# Copyright (c) 2026 Huawei Device Co., Ltd.
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+import("//base/hiviewdfx/hiview/hiview.gni")
+import("//build/ohos.gni")
+
+# NOTE: This static library is a testonly duplicate of the production
+# libleakdetectors (plugins/reliability/leak_detectors/BUILD.gn).
+# Sources are duplicated intentionally to keep the test-only static
+# library out of production directories (avoids affecting hiview PSS).
+# If the production BUILD.gn changes, update sources here as well.
+
+leak_detectors_dir = "$hiview_plugin/reliability/leak_detectors"
+
+ohos_static_library("libleakdetectors_static") {
+  branch_protector_ret = "pac_ret"
+  sanitize = {
+    cfi = true
+    cfi_cross_dso = true
+    cfi_vcall_icall_only = true
+    debug = false
+  }
+  cflags_cc = [ "-Os" ]
+
+  testonly = true
+
+  sources = [
+    "$leak_detectors_dir/app_killed_reporter.cpp",
+    "$leak_detectors_dir/app_state_observer.cpp",
+    "$leak_detectors_dir/base/fault_dump_state_base.cpp",
+    "$leak_detectors_dir/base/fault_info_base.cpp",
+    "$leak_detectors_dir/base/fault_state_removal_base.cpp",
+    "$leak_detectors_dir/base/thread_stack_leak_callback.cpp",
+    "$leak_detectors_dir/common_status_listener.cpp",
+    "$leak_detectors_dir/config/fault_config_manager.cpp",
+    "$leak_detectors_dir/config/fd_leak_config.cpp",
+    "$leak_detectors_dir/config/kernel_leak_config.cpp",
+    "$leak_detectors_dir/config/leak_json_parser.cpp",
+    "$leak_detectors_dir/config/native_leak_config.cpp",
+    "$leak_detectors_dir/config/old_log_param_config.cpp",
+    "$leak_detectors_dir/config/sysload_config_parser.cpp",
+    "$leak_detectors_dir/config/third_party_config.cpp",
+    "$leak_detectors_dir/config/thread_leak_config.cpp",
+    "$leak_detectors_dir/detector_utils/detail_info_parser/detail_info_parser.cpp",
+    "$leak_detectors_dir/detector_utils/dfr_log_filter.cpp",
+    "$leak_detectors_dir/detector_utils/dfr_profiler_manager.cpp",
+    "$leak_detectors_dir/detector_utils/dfr_util.cpp",
+    "$leak_detectors_dir/detector_utils/dfr_util_dump.cpp",
+    "$leak_detectors_dir/detector_utils/dfr_zip_util.cpp",
+    "$leak_detectors_dir/detector_utils/leak_unfreezer.cpp",
+    "$leak_detectors_dir/detector_utils/waiting_kill_list.cpp",
+    "$leak_detectors_dir/event_handler/arkweb_v8_oom_event_handler/arkweb_v8_oom_event_handler.cpp",
+    "$leak_detectors_dir/event_handler/cj_oom_event_handler/cj_oom_event_handler.cpp",
+    "$leak_detectors_dir/event_handler/cred_event_handler.cpp",
+    "$leak_detectors_dir/event_handler/jsvm_oom_event_handler/jsvm_oom_event_handler.cpp",
+    "$leak_detectors_dir/event_handler/leak_event_handler_base.cpp",
+    "$leak_detectors_dir/event_handler/leak_event_handler_factory.cpp",
+    "$leak_detectors_dir/event_handler/oomdump_event_handler/oomdump_event_handler.cpp",
+    "$leak_detectors_dir/event_handler/process_kill_event_handler/ashmem_kill_leak_info.cpp",
+    "$leak_detectors_dir/event_handler/process_kill_event_handler/dma_kill_leak_info.cpp",
+    "$leak_detectors_dir/event_handler/process_kill_event_handler/gpu_kill_leak_info.cpp",
+    "$leak_detectors_dir/event_handler/process_kill_event_handler/kernel_thread_kill_leak_info.cpp",
+    "$leak_detectors_dir/event_handler/process_kill_event_handler/process_kill_event_handler.cpp",
+    "$leak_detectors_dir/event_handler/process_kill_event_handler/rss_kill_leak_info.cpp",
+    "$leak_detectors_dir/event_handler/process_kill_event_handler/stability_check_kill_leak_info.cpp",
+    "$leak_detectors_dir/event_handler/rs_fd_warning_event_handler/rs_fd_warning_event_handler.cpp",
+    "$leak_detectors_dir/event_handler/service_leak_event_handler/service_leak_event_handler.cpp",
+    "$leak_detectors_dir/event_handler/third_party_framework_event_handler/third_party_framework_event_handler.cpp",
+    "$leak_detectors_dir/fault_detector_manager.cpp",
+    "$leak_detectors_dir/fd_leak/fd_leak_app_report_state.cpp",
+    "$leak_detectors_dir/fd_leak/fd_leak_detector.cpp",
+    "$leak_detectors_dir/fd_leak/fd_leak_dump_client.cpp",
+    "$leak_detectors_dir/fd_leak/fd_leak_dump_on_demand_load.cpp",
+    "$leak_detectors_dir/fd_leak/fd_leak_dump_state.cpp",
+    "$leak_detectors_dir/fd_leak/fd_leak_info.cpp",
+    "$leak_detectors_dir/fd_leak/fd_leak_judge_state.cpp",
+    "$leak_detectors_dir/fd_leak/fd_leak_removal_state.cpp",
+    "$leak_detectors_dir/fd_leak/fd_leak_report_state.cpp",
+    "$leak_detectors_dir/fd_leak/fd_leak_state_context.cpp",
+    "$leak_detectors_dir/fd_leak/fd_orphan_vnode_scan.cpp",
+    "$leak_detectors_dir/kernel_leak/kernel_leak_appreport_state.cpp",
+    "$leak_detectors_dir/kernel_leak/kernel_leak_detector.cpp",
+    "$leak_detectors_dir/kernel_leak/kernel_leak_dump_state.cpp",
+    "$leak_detectors_dir/kernel_leak/kernel_leak_info.cpp",
+    "$leak_detectors_dir/kernel_leak/kernel_leak_judge_state.cpp",
+    "$leak_detectors_dir/kernel_leak/kernel_leak_removal_state.cpp",
+    "$leak_detectors_dir/kernel_leak/kernel_leak_report_state.cpp",
+    "$leak_detectors_dir/kernel_leak/kernel_leak_sample_state.cpp",
+    "$leak_detectors_dir/kernel_leak/kernel_leak_state_context.cpp",
+    "$leak_detectors_dir/lite_profiler/lite_profiler.cpp",
+    "$leak_detectors_dir/native_leak/native_leak_appreport_state.cpp",
+    "$leak_detectors_dir/native_leak/native_leak_detector.cpp",
+    "$leak_detectors_dir/native_leak/native_leak_dump_state.cpp",
+    "$leak_detectors_dir/native_leak/native_leak_growth_analyser.cpp",
+    "$leak_detectors_dir/native_leak/native_leak_info.cpp",
+    "$leak_detectors_dir/native_leak/native_leak_judge_state.cpp",
+    "$leak_detectors_dir/native_leak/native_leak_removal_state.cpp",
+    "$leak_detectors_dir/native_leak/native_leak_report_state.cpp",
+    "$leak_detectors_dir/native_leak/native_leak_state_context.cpp",
+    "$leak_detectors_dir/native_leak/native_leak_xperf_detector.cpp",
+    "$leak_detectors_dir/notify_leak/notify_leak_app_report_state.cpp",
+    "$leak_detectors_dir/notify_leak/notify_leak_compress_common.cpp",
+    "$leak_detectors_dir/notify_leak/notify_leak_compress_manager.cpp",
+    "$leak_detectors_dir/notify_leak/notify_leak_deal_fork_process.cpp",
+    "$leak_detectors_dir/notify_leak/notify_leak_detector.cpp",
+    "$leak_detectors_dir/notify_leak/notify_leak_dump_state.cpp",
+    "$leak_detectors_dir/notify_leak/notify_leak_info.cpp",
+    "$leak_detectors_dir/notify_leak/notify_leak_removal_state.cpp",
+    "$leak_detectors_dir/notify_leak/notify_leak_report_state.cpp",
+    "$leak_detectors_dir/notify_leak/notify_leak_state_context.cpp",
+    "$leak_detectors_dir/old_log_clean/log_file.cpp",
+    "$leak_detectors_dir/old_log_clean/old_log_cleaner.cpp",
+    "$leak_detectors_dir/process_kill/process_kill_manager.cpp",
+    "$leak_detectors_dir/resource_overload/sysload_manager.cpp",
+    "$leak_detectors_dir/rss_leak/rss_leak_common.cpp",
+    "$leak_detectors_dir/rss_leak/rss_leak_dispatcher.cpp",
+    "$leak_detectors_dir/rss_leak/rss_leak_tracker.cpp",
+    "$leak_detectors_dir/rss_leak/rss_app_telemetry_handler.cpp",
+    "$leak_detectors_dir/rss_leak/rss_random_telemetry_handler.cpp",
+    "$leak_detectors_dir/rss_leak/rss_system_telemetry_handler.cpp",
+    "$leak_detectors_dir/telemetry/i_telemetry.cpp",
+    "$leak_detectors_dir/telemetry/leak_anomaly_reporter.cpp",
+    "$leak_detectors_dir/thread_leak/thread_leak_detector.cpp",
+    "$leak_detectors_dir/thread_leak/thread_leak_info.cpp",
+    "$leak_detectors_dir/thread_leak/thread_leak_judge_state.cpp",
+    "$leak_detectors_dir/thread_leak/thread_leak_state.cpp",
+    "$leak_detectors_dir/thread_leak/thread_leak_state_context.cpp",
+  ]
+
+  configs = [
+    ":leak_detectors_fuzztest_config",
+  ]
+
+  deps = [
+    "$hiview_base:hiviewbase",
+    "$hiview_root/interfaces/inner_api/unified_collection/utility:libucollection_utility",
+  ]
+
+  external_deps = [
+    "ability_base:zuri",
+    "ability_runtime:ability_manager",
+    "ability_runtime:app_manager",
+    "bundle_framework:appexecfwk_base",
+    "bundle_framework:appexecfwk_core",
+    "bounds_checking_function:libsec_shared",
+    "cJSON:cjson",
+    "c_utils:utils",
+    "config_policy:configpolicy_util",
+    "eventhandler:libeventhandler",
+    "faultloggerd:libdfx_dumpcatcher",
+    "faultloggerd:libjson_stack_formatter",
+    "faultloggerd:libbacktrace_local",
+    "ffrt:libffrt",
+    "hicollie:libhicollie",
+    "hidumper:hidumper_client",
+    "hilog:libhilog",
+    "hiprofiler:libnative_daemon_client",
+    "hisysevent:libhisysevent",
+    "hitrace:hitrace_meter",
+    "init:libbegetutil",
+    "ipc:ipc_core",
+    "libxml2:libxml2",
+    "os_account:os_account_innerkits",
+    "resource_schedule_service:ressched_client",
+    "samgr:samgr_proxy",
+    "selinux:libselinux",
+    "openssl:libcrypto_shared",
+    "zlib:shared_libz",
+  ]
+
+  part_name = "hiview"
+  subsystem_name = "hiviewdfx"
+}
+
+config("leak_detectors_fuzztest_config") {
+  visibility = [ ":*" ]
+  include_dirs = [
+    "$leak_detectors_dir",
+    "$leak_detectors_dir/base",
+    "$leak_detectors_dir/config",
+    "$leak_detectors_dir/detector_utils",
+    "$leak_detectors_dir/detector_utils/detail_info_parser",
+    "$leak_detectors_dir/event_handler",
+    "$leak_detectors_dir/event_handler/arkweb_v8_oom_event_handler",
+    "$leak_detectors_dir/event_handler/cj_oom_event_handler",
+    "$leak_detectors_dir/event_handler/jsvm_oom_event_handler",
+    "$leak_detectors_dir/event_handler/oomdump_event_handler",
+    "$leak_detectors_dir/event_handler/process_kill_event_handler",
+    "$leak_detectors_dir/event_handler/rs_fd_warning_event_handler",
+    "$leak_detectors_dir/event_handler/service_leak_event_handler",
+    "$leak_detectors_dir/event_handler/third_party_framework_event_handler",
+    "$leak_detectors_dir/fd_leak",
+    "$leak_detectors_dir/kernel_leak",
+    "$leak_detectors_dir/lite_profiler",
+    "$leak_detectors_dir/native_leak",
+    "$leak_detectors_dir/notify_leak",
+    "$leak_detectors_dir/old_log_clean",
+    "$leak_detectors_dir/process_kill",
+    "$leak_detectors_dir/resource_overload",
+    "$leak_detectors_dir/rss_leak",
+    "$leak_detectors_dir/telemetry",
+    "$leak_detectors_dir/thread_leak",
+    "$hiview_root/interfaces/inner_api/unified_collection",
+    "$hiview_root/interfaces/inner_api/unified_collection/utility",
+    "$hiview_root/interfaces/inner_api/unified_collection/resource",
+  ]
+}
+
+group("fuzztest") {
+  testonly = true
+  deps = [
+    "sys_dfr_kernel:fuzztest",
+  ]
+}

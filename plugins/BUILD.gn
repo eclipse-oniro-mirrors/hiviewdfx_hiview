@@ -47,6 +47,7 @@ group("fuzztest") {
   deps = []
   deps += [
     "faultlogger:fuzztest",
+    "reliability/leak_detectors:fuzztest",
     "sysevent_source:fuzztest",
   ]
 }
