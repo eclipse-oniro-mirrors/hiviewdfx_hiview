@@ -22,3 +22,11 @@ xperfservice_interfaces = "${xperfservice_path}/interfaces"
 xperfservice_test = "${xperfservice_path}/test"
 
 xperfservice_client = "${xperfservice_path}/interfaces/inner_api/xperfservice_client"
+
+declare_args() {
+    audio_framework_support = true
+
+    if (defined(global_parts_info) && !defined(global_parts_info.multimedia_audio_framework)) {
+        audio_framework_support = false
+    }
+}

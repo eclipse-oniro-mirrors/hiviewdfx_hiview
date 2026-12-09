@@ -73,13 +73,12 @@ ohos_shared_library("xperfservice_server") {
     "server/src/xperf_collie_timer.cpp",
     "xperf_service_main.cpp",
     "xperf_service_interfaces.cpp",
-    "listeners/xperf_audio_listener.cpp",
   ]
 
   deps = [
-        "${xperfservice_interfaces}/inner_api/xperfservice_client:xperfservice_stub",
-        "$hiview_base:hiviewbase"
-    ]
+    "${xperfservice_interfaces}/inner_api/xperfservice_client:xperfservice_stub",
+    "$hiview_base:hiviewbase"
+  ]
 
   external_deps = [
     "access_token:libaccesstoken_sdk",
@@ -94,11 +93,20 @@ ohos_shared_library("xperfservice_server") {
     "samgr:samgr_proxy",
     "hicollie:libhicollie",
     "bounds_checking_function:libsec_shared",
-    "audio_framework:audio_client",
-    "audio_framework:audio_policy_manager",
   ]
 
   defines = []
+
+  if (audio_framework_support) {
+    sources += [
+      "listeners/xperf_audio_listener.cpp",
+    ]
+    defines += [ "AUDIO_FRAMEWORK_ENABLE" ]
+    external_deps += [
+      "audio_framework:audio_client",
+      "audio_framework:audio_policy_manager",
+    ]
+  }
 
   #shlib_type = "sa"
   part_name = "hiview"

@@ -114,7 +114,7 @@ void VideoPlayStateMonitor::AddToList(const AvcodecFrame& surfaceInfo)
 void VideoPlayStateMonitor::OnAudioStart(OhosXperfEvent* event)
 {
     AudioStateEvent* audioEvent = (AudioStateEvent*) event;
-    LOGI("OnAudioStart pid:%{public}d uniqueId:%{public}lld", audioEvent->pid,
+    XPERF_TRACE_SCOPED("OnAudioStart pid:%d uniqueId:%lld", audioEvent->pid,
         static_cast<long long>(audioEvent->uniqueId));
     std::unique_lock<std::mutex> lock(mMutex);
     if (surfaceInfoList.empty()) { //没有首帧信息
@@ -139,7 +139,7 @@ void VideoPlayStateMonitor::OnAudioStart(OhosXperfEvent* event)
 void VideoPlayStateMonitor::OnAudioStop(OhosXperfEvent* event)
 {
     AudioStateEvent* audioEvent = (AudioStateEvent*) event;
-    LOGI("OnAudioStop pid:%{public}d uniqueId:%{public}lld", audioEvent->pid,
+    XPERF_TRACE_SCOPED("OnAudioStop pid:%d uniqueId:%lld", audioEvent->pid,
         static_cast<long long>(audioEvent->uniqueId));
     std::unique_lock<std::mutex> lock(mMutex);
     if (audioEvent->uniqueId != audioUniqueId) { //前一个视频的stop可能会晚于新视频的start到来，此时无需通知RS停止检测
@@ -149,17 +149,17 @@ void VideoPlayStateMonitor::OnAudioStop(OhosXperfEvent* event)
 
     audioStopEvt = *audioEvent; //保存音频结束。音频焦点变化事件可能晚于音频stop，故保存stop事件 以便在音频焦点变化事件到来时做判断
     if (IsUserStop()) { // 用户触发的停止
-        LOGI("OnAudioStop user-triggered stop");
+        LOGD("OnAudioStop user-triggered stop");
         NotifyStopDetection(lock); //通知停止检测
         return;
     }
     if (IsBluetoothToSpeaker()) { // 蓝牙切扬声器触发的停止
-        LOGI("OnAudioStop B2S-triggered stop");
+        LOGD("OnAudioStop B2S-triggered stop");
         NotifyStopDetection(lock); //通知停止检测
         return;
     }
     if (IsInterruptedByAnother()) { // 音频抢占（如闹钟、来电...）触发的停止
-        LOGI("OnAudioStop audio_interrupt-triggered stop");
+        LOGD("OnAudioStop audio_interrupt-triggered stop");
         NotifyStopDetection(lock); //通知停止检测
         return;
     }
@@ -178,7 +178,6 @@ void VideoPlayStateMonitor::NotifyStartDetection(std::unique_lock<std::mutex>& l
         surfaceInfo.append("#UNIQUEID:").append(std::to_string(secondFrame.uniqueId))
             .append("#BUNDLE_NAME:").append(secondFrame.bundleName);
     }
-    LOGI("NotifyStartDetection AvcodecVideoStart");
     XPERF_TRACE_SCOPED("AvcodecVideoStart");
     lock.unlock();
     if (!surfaceInfo.empty()) {
@@ -205,7 +204,6 @@ void VideoPlayStateMonitor::NotifyStopDetection(std::unique_lock<std::mutex>& lo
         surfaceInfo.append("#UNIQUEID:").append(std::to_string(secondFrame.uniqueId))
                 .append("#BUNDLE_NAME:").append(secondFrame.bundleName);
     }
-    LOGI("NotifyStopDetection AvcodecVideoStop");
     XPERF_TRACE_SCOPED("AvcodecVideoStop");
     lock.unlock();
     if (!surfaceInfo.empty()) {
@@ -262,8 +260,10 @@ void VideoPlayStateMonitor::OnAudioOutputDeviceChange(ChangeType type)
     std::lock_guard<std::mutex> Lock(mMutex);
     if (type == B2S) {
         b2sTime = TimeUtil::GetCurrTimeMs();
+        XPERF_TRACE_SCOPED("OnAudioOutputDeviceChange B2S time:%lld", static_cast<long long>(b2sTime));
     } else if (type == S2B) {
         s2bTime = TimeUtil::GetCurrTimeMs();
+        XPERF_TRACE_SCOPED("OnAudioOutputDeviceChange S2B time:%lld", static_cast<long long>(s2bTime));
     }
 }
 
@@ -282,7 +282,7 @@ void VideoPlayStateMonitor::OnAudioFocusInfoChange(const std::string& bundleName
     }
     if ((audioFocusInfo.time >= audioStopEvt.happenTime) &&
         (audioFocusInfo.time - audioStopEvt.happenTime < STOP_INTERRUPT_THRESHOLD)) { // 音频焦点变化事件晚于音频stop事件
-        LOGI("OnAudioFocusInfoChange audio_interrupt-triggered stop");
+        LOGD("OnAudioFocusInfoChange audio_interrupt-triggered stop");
         NotifyStopDetection(lock); //通知停止检测
     }
 }

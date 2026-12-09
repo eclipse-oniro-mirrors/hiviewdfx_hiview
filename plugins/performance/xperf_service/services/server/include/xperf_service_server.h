@@ -19,7 +19,9 @@
 #include "xperf_service_stub.h"
 #include "xperf_service.h"
 #include "system_ability.h"
+#ifdef AUDIO_FRAMEWORK_ENABLE
 #include "xperf_audio_listener.h"
+#endif
 
 namespace OHOS {
 namespace HiviewDFX {
@@ -40,8 +42,10 @@ public:
         const std::vector<int>& eventCodes) override;
 
 private:
+#ifdef AUDIO_FRAMEWORK_ENABLE
     std::shared_ptr<XperfAudioListener> xperfAudioListener = std::make_shared<XperfAudioListener>();
     void RegisterAudioListener();
+#endif
 };
 }
 }

@@ -215,7 +215,7 @@ void VideoPlayLatencyMonitor::OnComponentDetach(OhosXperfEvent* event)
         OffScreen(currTime);
         OnScreen(currTime);
     } else {
-        LOGW("VideoPlayLatencyMonitor_OnComponentDetach failed");
+        LOGD("VideoPlayLatencyMonitor_OnComponentDetach failed");
     }
     for (auto it = onTreeNodes.begin(); it != onTreeNodes.end();) { // 防止数据异常导致节点一直不下树，兜底恢复
         if (++(*it)->age > 10) { // 10 age limit

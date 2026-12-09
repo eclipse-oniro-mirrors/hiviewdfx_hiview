@@ -130,7 +130,7 @@ void VideoXperfMonitor::OnVideoJankDur(OhosXperfEvent* event)
     // 没有对应的卡顿记录 ?找不到卡顿记录的可能情况 1.时长事件比卡顿事件先到（当时长很接近300ms时可能发生，概率极低）2.5s之后上报的时长事件，
     // 卡顿事件已结算记录已删除。是否需要处理情况1？
     if (it == videoJankRecordMap.end()) {
-        LOGW("no record found");
+        LOGD("no record found");
         return;
     }
     for (auto& item: it->second) {
@@ -148,7 +148,6 @@ void VideoXperfMonitor::OnVideoJankDur(OhosXperfEvent* event)
             return;
         }
     }
-    LOGW("no record found");
 }
 
 // 用户操作
@@ -163,7 +162,7 @@ void VideoXperfMonitor::OnUserAction(OhosXperfEvent* event)
     std::lock_guard<std::mutex> Lock(mMutex);
     auto it = videoJankRecordMap.find(currJankId);
     if (it == videoJankRecordMap.end()) { // 没有卡顿事件
-        LOGW("No stutter records");
+        LOGD("no stutter records");
         return;
     }
     for (auto& item: it->second) {
@@ -280,7 +279,7 @@ void VideoXperfMonitor::OnNetworkJankReceived(OhosXperfEvent* event)
  
     auto it = videoJankRecordMap.find(domainEvent->uniqueId);
     if (it == videoJankRecordMap.end()) { // 没有卡顿事件
-        LOGW("no stutter record");
+        LOGD("no stutter record");
         return;
     }
     for (auto& item: it->second) {
@@ -299,7 +298,7 @@ void VideoXperfMonitor::OnAvcodecJankReceived(OhosXperfEvent* event)
  
     auto it = videoJankRecordMap.find(domainEvent->uniqueId);
     if (it == videoJankRecordMap.end()) { // 没有卡顿事件
-        LOGW("no stutter record");
+        LOGD("no stutter record");
         return;
     }
     for (auto& item: it->second) {
