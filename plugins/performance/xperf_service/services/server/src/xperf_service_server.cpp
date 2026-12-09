@@ -33,6 +33,7 @@ XperfServiceServer::XperfServiceServer() : SystemAbility(XPERF_SERVICE_SA_ID, tr
 
 XperfServiceServer::~XperfServiceServer()
 {
+#ifdef AUDIO_FRAMEWORK_ENABLE
     if (xperfAudioListener == nullptr) {
         return;
     }
@@ -46,6 +47,7 @@ XperfServiceServer::~XperfServiceServer()
     }
     audioSystemManager->UnregisterFocusInfoChangeCallback(xperfAudioListener);
     xperfAudioListener = nullptr;
+#endif
 }
 
 void XperfServiceServer::Start()
@@ -54,7 +56,9 @@ void XperfServiceServer::Start()
         LOGE("Register SystemAbility for XperfService FAILED.");
         return;
     }
+#ifdef AUDIO_FRAMEWORK_ENABLE
     RegisterAudioListener();
+#endif
 }
 
 ErrCode XperfServiceServer::NotifyToXperf(int32_t domainId, int32_t eventId, const std::string& msg)
@@ -75,6 +79,7 @@ int32_t XperfServiceServer::RegisterEventListener(const std::string& caller, con
     return res;
 }
 
+#ifdef AUDIO_FRAMEWORK_ENABLE
 void XperfServiceServer::RegisterAudioListener()
 {
     if (xperfAudioListener == nullptr) {
@@ -98,5 +103,6 @@ void XperfServiceServer::RegisterAudioListener()
         LOGE("RegisterFocusInfoChangeCallback failed");
     }
 }
+#endif
 } // namespace HiviewDFX
 } // namespace OHOS

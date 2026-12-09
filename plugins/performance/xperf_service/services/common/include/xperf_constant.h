@@ -78,7 +78,11 @@ namespace XperfConstants {
 
     // "#UNIQUEID:7095285973044#FAULT_ID:0#FAULT_CODE:0#MAX_FRAME_TIME:125#HAPPEN_TIME:1720001111";
     const int32_t VIDEO_JANK_DUR = 5005;  //图形上报视频卡顿时长（恢复时上报）
-    
+
+    const int32_t RS_GRAPHIC_INTERACTION_COMPLETED_LATENCY = 5006;
+    const int32_t RS_GRAPHIC_INTERACTION_RESPONSE_LATENCY = 5007;
+    const int32_t RS_GRAPHIC_INTERACTION_RENDER_JANK = 5008;
+
     //"#TYPE:FIRST_MOVE#TIME:1720001111#BUNDLE_NAME:com.ohos.sceneboard";
     const int32_t PERF_USER_ACTION = 6000;  //perfmonitor上报用户操作事件
 
@@ -98,9 +102,6 @@ namespace XperfConstants {
     //#BUNDLE_NAME:com.ohos.sceneboard#HAPPEN_TIME:1720001111"
     const int32_t PERF_APP_FOREGROUND = 6006;
 
-    const int32_t RS_GRAPHIC_INTERACTION_COMPLETED_LATENCY = 5006;
-    const int32_t RS_GRAPHIC_INTERACTION_RESPONSE_LATENCY = 5007;
-    const int32_t RS_GRAPHIC_INTERACTION_RENDER_JANK = 5008;
     const int32_t PERFMONITOR_ACE_INTERACTION_COMPLETED_LATENCY = 6007;
     const int32_t PERFMONITOR_ACE_INTERACTION_APP_JANK = 6008;
     const int32_t PERF_SPLASH_EXIT = 6009;  // perfmonitor上报应用启动页退出事件

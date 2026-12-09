@@ -45,7 +45,6 @@ void AvcodecPerfMonitor::ProcessEvent(OhosXperfEvent* event)
             break;
         case XperfConstants::AVCODEC_FRAME_STATS: //解码统计
             {
-                LOGI("AVCODEC_FRAME_STATS msg:%{public}s", event->rawMsg.c_str());
                 XPERF_TRACE_SCOPED("AVCODEC_FRAME_STATS msg:%s", event->rawMsg.c_str());
             }
             break;
