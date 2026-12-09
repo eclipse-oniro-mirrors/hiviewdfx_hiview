@@ -22,6 +22,7 @@
 #include <sys/types.h>
 #include <hiview_logger.h>
 #include <string>
+#include <unordered_set>
 #include "telemetry_types.h"
 
 namespace OHOS {
@@ -99,6 +100,14 @@ inline constexpr const char* const EVENT_UI_TREE = "UI_TREE";
 inline constexpr const char* const EVENT_UPDATE_QUOTA = "UPDATE_QUOTA";
 // Telemetry path and property constants are now in telemetry_types.h
 inline constexpr const char* const BBOX_PATH = "/dev/bbox";
+
+// Threshold-killer reasons from PROCESS_KILL HiSysEvent that fast-leak memtrace handles.
+inline const std::unordered_set<std::string> MEMTRACE_THRESHOLD_KILLER_REASONS = {
+    "RSS_THRESHOLD_KILLER",
+    "ASHMEM_THRESHOLD_KILLER",
+    "GPU_THRESHOLD_KILLER",
+    "DMA_THRESHOLD_KILLER"
+};
 inline constexpr const char* const MEMORY_LEAK_ENABLE_PROPERTY = "hiview.memleakcheck";
 inline constexpr const char* const MEMORY_LEAK_TEST_PROPERTY = "hiview.memleak.test";
 inline constexpr const char* const NATIVE_LEAK_DETECT_PROPERTY = "hiview.nativeleak.foreground.detect";
@@ -107,6 +116,7 @@ inline constexpr const char* const FD_LEAK_TEST_PROPERTY = "hiview.fdleak.test";
 inline constexpr const char* const THREAD_LEAK_ENABLE_PROPERTY = "hiview.threadleakcheck";
 inline constexpr const char* const THREAD_LEAK_TEST_PROPERTY = "hiview.threadleak.test";
 inline constexpr const char* const HILOG_BUFFER_SIZE_PROPERTY = "persist.sys.hilog.buffersize.core";
+inline constexpr const char* const REMOTE_LOG_SERVICE_ENABLE_PROPERTY = "hiviewdfx.logservice.remotelog.on";
 inline constexpr const char* const DIGIT = "0123456789";
 inline constexpr const char* const APP_OUT_SANDBOX_DIR_PREFIX = "/data/app/el2/";
 inline constexpr const char* const KEY_HIVIEW_USER_TYPE = "const.logsystem.versiontype";

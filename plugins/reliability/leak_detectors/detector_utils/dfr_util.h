@@ -252,6 +252,8 @@ public:
     bool IsThreadLeakEnable();
     bool IsThreadTestEnable();
     bool IsHilogBufferSizeModify();
+    bool IsRemoteLogServiceEnable();
+    bool NotifyRemoteDiagnosis();
     bool GetIsHmKernel();
     int32_t GetFocusMode();
     std::vector<std::string> Split(const std::string &str, char delim);
@@ -418,6 +420,7 @@ protected:
     State threadTestState_{UNKNOWN};
     State developOrBetaModeState_{UNKNOWN};
     State isHmKernel_{UNKNOWN};
+    State remoteLogServiceState_{UNKNOWN};
     std::map<pid_t, int32_t> gpuMemoryList_;
     ffrt::mutex gpuMemoryListMtx_;
     int totalRamSize_{0};

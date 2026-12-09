@@ -50,6 +50,7 @@
 #include "xcollie/process_kill_reason.h"
 #include "rss_leak/rss_leak_dispatcher.h"
 #include "lite_profiler/lite_profiler.h"
+#include "memtrace_watcher.h"
 #include "string_util.h"
 
 using namespace std;
@@ -387,6 +388,10 @@ void FaultDetectorManager::OnLoad()
         DfrUtil::GetInstance().SendLeakCmdInfo(0, CMD_SET_MEM_TYPE_LIMIT, PSI_SET_STA_THRESHOLD,
                                                KernelLeakConfig::GetInstance().GetPsiThresholdParam().staThreshold);
         }, {}, {}, {ffrt::task_attr().name("psi_threshold_set")});
+
+    ffrt::submit([=] {
+        MemTraceWatcher::GetInstance().Init();
+        }, {}, {}, {ffrt::task_attr().name("init_memtrace_watcher")});
 
     auto detectorProcessLoop = [this] {
         HIVIEW_LOGI("start detectorProcessLoop task");

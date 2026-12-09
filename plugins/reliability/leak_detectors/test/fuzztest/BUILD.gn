@@ -97,6 +97,7 @@ ohos_static_library("libleakdetectors_static") {
     "$leak_detectors_dir/kernel_leak/kernel_leak_sample_state.cpp",
     "$leak_detectors_dir/kernel_leak/kernel_leak_state_context.cpp",
     "$leak_detectors_dir/lite_profiler/lite_profiler.cpp",
+    "$leak_detectors_dir/memtrace_watcher.cpp",
     "$leak_detectors_dir/native_leak/native_leak_appreport_state.cpp",
     "$leak_detectors_dir/native_leak/native_leak_detector.cpp",
     "$leak_detectors_dir/native_leak/native_leak_dump_state.cpp",

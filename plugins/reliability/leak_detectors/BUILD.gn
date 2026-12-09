@@ -131,6 +131,7 @@ ohos_shared_library("libleakdetectors") {
     "kernel_leak/kernel_leak_sample_state.cpp",
     "kernel_leak/kernel_leak_state_context.cpp",
     "lite_profiler/lite_profiler.cpp",
+    "memtrace_watcher.cpp",
     "native_leak/native_leak_appreport_state.cpp",
     "native_leak/native_leak_detector.cpp",
     "native_leak/native_leak_dump_state.cpp",

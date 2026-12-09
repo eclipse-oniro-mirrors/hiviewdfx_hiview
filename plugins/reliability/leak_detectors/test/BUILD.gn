@@ -153,6 +153,7 @@ leak_detector_test_source = [
   "../thread_leak/thread_leak_judge_state.cpp",
   "../thread_leak/thread_leak_state.cpp",
   "../thread_leak/thread_leak_state_context.cpp",
+  "../memtrace_watcher.cpp"
 ]
 
 

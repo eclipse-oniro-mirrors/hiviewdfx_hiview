@@ -18,6 +18,7 @@
 #include <string>
 #include <atomic>
 #include <unordered_map>
+#include <unordered_set>
 #include <functional>
 #include <memory>
 #include "singleton.h"
@@ -37,6 +38,7 @@ constexpr int PROFILER_STOP_DELAY = 600;
 constexpr int PROFILER_TEST_TIME = 30;
 constexpr int PROFILER_CAT_NMD_INTERVAL_TEST = 10;
 constexpr int SECOND_NMD_DELAY_TEST = 10;
+constexpr size_t MEMTRACE_SIMPLIFIED_SAMPLE_SIZE = 4096;
 
 constexpr uint64_t NO_RES_TYPE = 0;
 
@@ -71,6 +73,12 @@ inline constexpr const char* const PROFILER_TYPE_STR[] = {
     "ANON_PAGE",
     "NO_PROFILER_TYPE"
 };
+
+// Check whether a profiler type is one of the memtrace-supported threshold-killer types.
+inline bool IsMemTraceProfilerType(ProfilerType type)
+{
+    return type == SIMPLIFIED_PROFILER || type == ASHMEM || type == GPU || type == ION;
+}
 
 using SimplifiedMemStats = OHOS::Developtools::NativeDaemon::SimplifiedMemStats;
 using SimplifiedMemConfig = OHOS::Developtools::NativeDaemon::SimplifiedMemConfig;
@@ -120,6 +128,15 @@ class DfrProfilerManager : public Singleton<DfrProfilerManager> {
 
 public:
     bool DoProfiler(MemProfilerParam& param);
+    // entry for memtrace watcher. Fast-leak memtrace only supports the four
+    // threshold-killer types: RSS/ASHMEM/GPU/DMA (mapped to
+    // SIMPLIFIED_PROFILER/ASHMEM/GPU/ION). Each type uses a minimal config and
+    // skips the heavy steps (FetchNmd/ComputeTopSize/ComputeGpuHookConfig) that
+    // the standard DoProfiler path performs, so that the full memtrace is captured.
+    bool DoMemtrace(MemProfilerParam& param);
+    // Stop the in-progress profiler for the given faultInfo. Used by MemTraceWatcher
+    // to stop a memtrace session on an explicit "off" command from the parameter watcher.
+    bool StopProfiler(std::shared_ptr<FaultInfoBase> &faultInfo);
     bool GetMemSaConfig(pid_t pid, MemSaConfig &saConfig);
     bool ComputeTopSize(const std::vector<SimplifiedMemStats> &nmdList, SimplifiedMemConfig &memConfig);
     bool ComputeMaxGrowthSize(const std::vector<SimplifiedMemStats> &firstNmdList,
@@ -140,9 +157,14 @@ private:
     bool HandlerProfilerStart(MemProfilerParam& param);
     // dump gpu/thread/fd/ion/ashmem profiler
     bool StartProfiler(MemProfilerParam &param);
+    // memtrace entry dispatcher — dispatches to the specific Start*MemtraceProfiler below.
+    bool HandlerMemtraceStart(MemProfilerParam& param);
+    // Unified memtrace profiler starter. profilerType decides which StartAsync overload to
+    // call (SIMPLIFIED_PROFILER → nativeDaemonConfig, others → saConfig). For saConfig-based
+    // types, `mask` is passed in to distinguish GPU/ASHMEM/ION.
+    bool StartMemtraceProfiler(MemProfilerParam &param, uint64_t mask);
     void WaitForProfiler(std::shared_ptr<FaultInfoBase> &faultInfo, int waitProfilerTime,
         ProfilerType profilerType, std::shared_ptr<std::atomic<bool>> completedFlag = nullptr);
-    bool StopProfiler(std::shared_ptr<FaultInfoBase> &faultInfo);
 
     std::shared_ptr<std::atomic<bool>> SetupAsyncCallback(MemProfilerParam& param, const std::string& processName);
     // deal profiler complete
