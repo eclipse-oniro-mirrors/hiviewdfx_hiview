@@ -227,6 +227,11 @@ HWTEST(FaultLogBootScanTest, FaultloggerTest004, testing::ext::TestSize.Level3)
     sleep(1);
 }
 
+// IsReportedTest001 relies on the arkwebcore bundle being installed: for a render uid,
+// IsReported resolves persist.arkwebcore.package_name and calls GetDfxBundleInfo to update
+// info.id. The emulator does not ship the arkwebcore bundle, so GetDfxBundleInfo fails and
+// info.id stays unchanged, making EXPECT_NE(info.id, tmpUid) fail. Isolate on the emulator.
+#if !is_emulator
 /**
  * @tc.name: IsReportedTest001
  * @tc.desc: Test IsReported with render uid
@@ -244,6 +249,7 @@ HWTEST(FaultLogBootScanTest, IsReportedTest001, testing::ext::TestSize.Level3)
     EXPECT_TRUE(info.module.find("arkwebcore") != std::string::npos);
     EXPECT_NE(info.id, tmpUid);
 }
+#endif
 
 /**
  * @tc.name: IsReportedTest002

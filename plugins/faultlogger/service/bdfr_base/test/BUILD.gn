@@ -41,7 +41,10 @@ config("hiview_faultlogger_test_config") {
 ohos_unittest("FaultloggerBaseUnittest") {
   module_out_path = module_output_path
 
-  defines = [ "UNIT_TEST" ]
+  defines = [
+    "UNIT_TEST",
+    "is_emulator=${is_emulator}",
+  ]
 
   configs = [
     "$hiview_faultlogger/service/bdfr_base:bdfr_base_local_include",
