@@ -49,6 +49,8 @@
 #include "trace_collector.h"
 #include "perf_collector.h"
 #include "app_mgr_client.h"
+#include "ability_manager_client.h"
+#include "want.h"
 #include "cJSON.h"
 #include "sys_event.h"
 #include "hiview_global.h"
@@ -213,6 +215,36 @@ bool DfrUtil::IsHilogBufferSizeModify()
     }
     HIVIEW_LOGI("Attention: hilog is modify buffer size, ignore it");
     return true;
+}
+
+bool DfrUtil::IsRemoteLogServiceEnable()
+{
+    if (remoteLogServiceState_ == UNKNOWN) {
+        string value = system::GetParameter(REMOTE_LOG_SERVICE_ENABLE_PROPERTY, "");
+        if (value == "true") {
+            remoteLogServiceState_ = STATE_TRUE;
+        } else {
+            remoteLogServiceState_ = STATE_FALSE;
+        }
+    }
+    return remoteLogServiceState_ == STATE_TRUE;
+}
+
+bool DfrUtil::NotifyRemoteDiagnosis()
+{
+    if (!IsRemoteLogServiceEnable()) {
+        HIVIEW_LOGI("remote log service is not enabled, skip NotifyRemoteDiagnosis");
+        return false;
+    }
+    const std::string bundleName = "";
+    const std::string abilityName = "RemoteLogService";
+    AAFwk::Want want;
+    want.SetElementName(bundleName, abilityName);
+    const std::string action = "memtraceLogReady";
+    want.SetAction(action);
+    OHOS::ErrCode result = AAFwk::AbilityManagerClient::GetInstance()->StartAbility(want);
+    HIVIEW_LOGI("NotifyRemoteDiagnosis startAbility, result=%{public}d", result);
+    return result == 0;
 }
 
 bool DfrUtil::GetIsHmKernel()

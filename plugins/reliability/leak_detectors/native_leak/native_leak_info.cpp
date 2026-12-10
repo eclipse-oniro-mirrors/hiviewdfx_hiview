@@ -509,7 +509,8 @@ string NativeLeakInfo::GetSampleFilePath()
 string NativeLeakInfo::GetProfilerName() const
 {
     string eventType;
-    if (eventName_ == "ION_LEAK" || eventName_ == "GPU_LEAK") {
+    // ASHMEM_LEAK for memtrace profiler
+    if (eventName_ == "ION_LEAK" || eventName_ == "GPU_LEAK" || eventName_ == "ASHMEM_LEAK") {
         eventType = "kernel";
     } else {
         eventType = "native";

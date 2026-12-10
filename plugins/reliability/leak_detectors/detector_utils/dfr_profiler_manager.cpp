@@ -380,6 +380,91 @@ bool DfrProfilerManager::DoProfiler(MemProfilerParam& param)
     return HandleProfilerCompletion(param, completedFlag, needAsyncCallback);
 }
 
+bool DfrProfilerManager::DoMemtrace(MemProfilerParam& param)
+{
+    if (!param.faultInfo) {
+        HIVIEW_LOGE("memtrace profiler need fault info");
+        return false;
+    }
+    string name = param.faultInfo->GetProcessName();
+    if (!CheckAndAddDumpingProcess(name, param.profilerType)) {
+        return false;
+    }
+    // All four memtrace types are async-callback profilers.
+    auto completedFlag = SetupAsyncCallback(param, name);
+    if (!HandlerMemtraceStart(param)) {
+        HIVIEW_LOGE("memtrace profiler start failed, name=%{public}s", name.c_str());
+        RemoveDumpingProcess(name);
+        return false;
+    }
+    return HandleAsyncProfilerCompletion(param, completedFlag);
+}
+
+bool DfrProfilerManager::HandlerMemtraceStart(MemProfilerParam& param)
+{
+    int pid = param.faultInfo->GetPid();
+    string name = param.faultInfo->GetProcessName();
+    HIVIEW_LOGI("memtrace type: %{public}s, pid: %{public}d, name: %{public}s, duration: %{public}d",
+        PROFILER_TYPE_STR[param.profilerType], pid, name.c_str(), param.duration);
+    switch (param.profilerType) {
+        case SIMPLIFIED_PROFILER:
+            // RSS: no mask needed, uses nativeDaemonConfig overload.
+            return StartMemtraceProfiler(param, NO_RES_TYPE);
+        case GPU:
+            return StartMemtraceProfiler(param, RES_GPU_MASK);
+        case ASHMEM:
+            return StartMemtraceProfiler(param, RES_FD_ASHMEM | RES_ASHMEM_MASK);
+        case ION:
+            return StartMemtraceProfiler(param, RES_FD_DMABUF | RES_DMABUF_MASK);
+        default:
+            HIVIEW_LOGE("unsupported memtrace profiler type: %{public}s",
+                PROFILER_TYPE_STR[param.profilerType]);
+            return false;
+    }
+}
+
+bool DfrProfilerManager::StartMemtraceProfiler(MemProfilerParam &param, uint64_t mask)
+{
+    int pid = param.faultInfo->GetPid();
+    param.saConfig.asyncFlag = 0x07FF;
+    param.saConfig.sampleInterval = MEMTRACE_SIMPLIFIED_SAMPLE_SIZE;
+    auto callback = [cb = param.callback, pid](int32_t errCode) {
+        if (cb) {
+            cb(pid, errCode);
+        }
+    };
+    if (param.profilerType == SIMPLIFIED_PROFILER) {
+        // RSS_THRESHOLD_KILLER: skip FetchNmdAndDumpToFile / ComputeTopSize that the standard
+        // StartDumpSimplifiedProfiler performs, because the memtrace scenario does not need
+        // top-size filtering — only async stack + full sample capture.
+        param.nativeDaemonConfig.asyncStackEnable = true;
+        param.nativeDaemonConfig.sampleSize = MEMTRACE_SIMPLIFIED_SAMPLE_SIZE;
+        HIVIEW_LOGI("memtrace RSS simplified profiler, pid=%{public}d, sampleSize=%{public}zu",
+            pid, param.nativeDaemonConfig.sampleSize);
+        int ret = NativeMemoryProfilerSaClientManager::StartAsync(param.fd, pid, param.duration,
+            param.nativeDaemonConfig, callback);
+        if (ret < 0) {
+            HIVIEW_LOGE("memtrace RSS StartAsync failed, pid=%{public}d, ret=%{public}d", pid, ret);
+            return false;
+        }
+        return true;
+    }
+    // GPU/ASHMEM/ION: do NOT call GetMemSaConfig / ComputeGpuHookConfig, so no hookSizes
+    // are populated. With the mask and no hookSizes, the daemon captures the full memtrace
+    // instead of a filtered subset.
+    param.saConfig.mask = mask;
+    HIVIEW_LOGI("memtrace %{public}s profiler (no hookSize, full trace), pid=%{public}d, mask=%{public}llu",
+        PROFILER_TYPE_STR[param.profilerType], pid, static_cast<unsigned long long>(mask));
+    int ret = NativeMemoryProfilerSaClientManager::StartAsync(param.fd, pid, param.duration,
+        param.saConfig, callback);
+    if (ret < 0) {
+        HIVIEW_LOGE("memtrace %{public}s StartAsync failed, pid=%{public}d, ret=%{public}d",
+            PROFILER_TYPE_STR[param.profilerType], pid, ret);
+        return false;
+    }
+    return true;
+}
+
 void DfrProfilerManager::WaitForProfiler(shared_ptr<FaultInfoBase> &nlInfo, int waitProfilerTime,
     ProfilerType profilerType, std::shared_ptr<std::atomic<bool>> completedFlag)
 {
