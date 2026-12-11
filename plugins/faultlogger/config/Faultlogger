@@ -1,9 +1,9 @@
 {
     "domains": [
         {
-            "domain": "ACE",
+            "domain": "PERFORMANCE",
             "include": [
-                "INTERACTION_COMPLETED_LATENCY"
+                "INTERACTION_JANK"
             ]
         },
         {

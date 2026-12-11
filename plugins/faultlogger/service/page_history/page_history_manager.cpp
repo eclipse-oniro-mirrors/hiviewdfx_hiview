@@ -15,14 +15,18 @@
 
 #include "page_history_manager.h"
 
+#include <cstdint>
+#include <unistd.h>
+
 #include "hiview_logger.h"
 #include "sys_event.h"
+#include "time_util.h"
 
 namespace OHOS {
 namespace HiviewDFX {
 DEFINE_LOG_LABEL(0xD002D11, "Faultlogger");
 namespace {
-constexpr const char* const INTERACTION_COMPLETED_LATENCY = "INTERACTION_COMPLETED_LATENCY";
+constexpr const char* const INTERACTION_JANK = "INTERACTION_JANK";
 constexpr const char* const ABILITY_OR_PAGE_SWITCH = "ABILITY_OR_PAGE_SWITCH";
 constexpr const char* const ABILITY_ONFOREGROUND = "ABILITY_ONFOREGROUND";
 constexpr const char* const ABILITY_ONBACKGROUND = "ABILITY_ONBACKGROUND";
@@ -36,7 +40,7 @@ PageHistoryManager& PageHistoryManager::GetInstance()
 
 void PageHistoryManager::HandleEvent(const Event& event)
 {
-    if (event.eventName_ != INTERACTION_COMPLETED_LATENCY &&
+    if (event.eventName_ != INTERACTION_JANK &&
         event.eventName_ != ABILITY_ONFOREGROUND &&
         event.eventName_ != ABILITY_ONBACKGROUND) {
         HIVIEW_LOGE("event(%{public}s) is not match.", event.eventName_.c_str());
@@ -48,9 +52,20 @@ void PageHistoryManager::HandleEvent(const Event& event)
     PageTraceNode node;
     node.pid_ = sysEvent.GetPid();
     node.timestamp_ = sysEvent.happenTime_;
-    if (sysEvent.eventName_ == INTERACTION_COMPLETED_LATENCY) {
-        if (sysEvent.GetEventValue("SCENE_ID") != ABILITY_OR_PAGE_SWITCH) {
+    if (sysEvent.eventName_ == INTERACTION_JANK) {
+        if (static_cast<int64_t>(sysEvent.GetUid()) != static_cast<int64_t>(getuid()) ||
+            sysEvent.GetEventValue("SCENE_ID") != ABILITY_OR_PAGE_SWITCH) {
             return;
+        }
+        auto appPid = sysEvent.GetEventIntValue("APP_PID");
+        if (appPid <= 0 || appPid > INT32_MAX) {
+            return;
+        }
+        node.pid_ = static_cast<int32_t>(appPid);
+        auto startTime = sysEvent.GetEventUintValue("STARTTIME");
+        auto nowTime = TimeUtil::GetMilliseconds();
+        if (startTime > 0 && startTime <= nowTime) {
+            node.timestamp_ = startTime;
         }
         node.SetPageInfo(sysEvent.GetEventValue("PAGE_URL"), sysEvent.GetEventValue("PAGE_NAME"));
     } else if (sysEvent.eventName_ == ABILITY_ONFOREGROUND) {

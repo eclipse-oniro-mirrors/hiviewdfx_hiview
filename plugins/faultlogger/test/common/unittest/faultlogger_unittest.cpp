@@ -654,52 +654,150 @@ HWTEST_F(FaultloggerUnittest, PageTrace001, testing::ext::TestSize.Level3)
     ASSERT_TRUE(pageTrace.ToString(1).empty());
 }
 
+static constexpr int32_t MOCK_HIVIEW_PID = 888;
+
+static void ClearPageHistoryRecorder(PageHistoryManager& manager)
+{
+    manager.recorder_.pagesList_.clear();
+    manager.recorder_.lruCache_.clear();
+}
+
+static std::shared_ptr<SysEvent> CreateInteractionJankEvent(const std::string& bundleName)
+{
+    constexpr int64_t happenTime = 1755067031234;
+    SysEventCreator sysEventCreator("PERFORMANCE", "INTERACTION_JANK", SysEventCreator::BEHAVIOR);
+    sysEventCreator.SetKeyValue("BUNDLE_NAME", bundleName);
+    auto sysEvent = std::make_shared<SysEvent>("test", nullptr, sysEventCreator);
+    sysEvent->pid_ = MOCK_HIVIEW_PID;
+    sysEvent->happenTime_ = happenTime;
+    sysEvent->uid_ = getuid();
+    sysEvent->SetEventValue("SCENE_ID", "ABILITY_OR_PAGE_SWITCH");
+    sysEvent->SetEventValue("PAGE_URL", "/test/testPageUrl");
+    sysEvent->SetEventValue("PAGE_NAME", "testPageName");
+    return sysEvent;
+}
+
 /**
  * @tc.name: PageHistoryManager001
- * @tc.desc: Test PageHistoryManager
+ * @tc.desc: Test page history recording with ability foreground and background events
  * @tc.type: FUNC
  */
 HWTEST_F(FaultloggerUnittest, PageHistoryManager001, testing::ext::TestSize.Level3)
 {
     auto& manager = PageHistoryManager::GetInstance();
+    ClearPageHistoryRecorder(manager);
     SysEventCreator sysEventCreator("AAFWK", "ABILITY_ONFOREGROUND", SysEventCreator::FAULT);
     sysEventCreator.SetKeyValue("BUNDLE_NAME", "process_1");
     sysEventCreator.SetKeyValue("name_", "ABILITY_ONFOREGROUND");
-
     auto sysEvent = std::make_shared<SysEvent>("test", nullptr, sysEventCreator);
     sysEvent->pid_ = 1234;
     sysEvent->happenTime_ = 1755067031234;
-    manager.HandleEvent(*sysEvent);
 
-    ASSERT_TRUE(manager.GetPageHistory("process_1", 1).empty());
-    ASSERT_FALSE(manager.GetPageHistory("process_1", 1234).empty());
+    manager.HandleEvent(*sysEvent);
     std::string timeStr = "  14:37:11.234 :enters foreground\n";
-    ASSERT_EQ(manager.GetPageHistory("process_1", 1234), timeStr);
-
-    sysEvent->eventName_ = "INTERACTION_COMPLETED_LATENCY";
-    sysEvent->SetEventValue("SCENE_ID", "ABILITY_OR_PAGE_SWITCH");
-    sysEvent->SetEventValue("PAGE_URL", "/test/testPageUrl");
-    sysEvent->SetEventValue("PAGE_NAME", "testPageName");
-    manager.HandleEvent(*sysEvent);
     ASSERT_TRUE(manager.GetPageHistory("process_1", 1).empty());
-    ASSERT_FALSE(manager.GetPageHistory("process_1", 1234).empty());
-    timeStr = "  14:37:11.234 /test/testPageUrl:testPageName\n" + timeStr;
     ASSERT_EQ(manager.GetPageHistory("process_1", 1234), timeStr);
 
     sysEvent->eventName_ = "ABILITY_ONBACKGROUND";
     manager.HandleEvent(*sysEvent);
-    ASSERT_TRUE(manager.GetPageHistory("process_1", 1).empty());
-    ASSERT_FALSE(manager.GetPageHistory("process_1", 1234).empty());
     timeStr = "  14:37:11.234 :leaves foreground\n" + timeStr;
+    ASSERT_TRUE(manager.GetPageHistory("process_1", 1).empty());
+    ASSERT_EQ(manager.GetPageHistory("process_1", 1234), timeStr);
+}
+
+/**
+ * @tc.name: PageHistoryManager002
+ * @tc.desc: Test INTERACTION_JANK event is rejected when reporter is not hiview process
+ * @tc.type: FUNC
+ */
+HWTEST_F(FaultloggerUnittest, PageHistoryManager002, testing::ext::TestSize.Level3)
+{
+    auto& manager = PageHistoryManager::GetInstance();
+    ClearPageHistoryRecorder(manager);
+    auto sysEvent = CreateInteractionJankEvent("process_1");
+    sysEvent->SetEventValue("APP_PID", static_cast<int64_t>(1234));
+
+    sysEvent->uid_ = getuid() + 1;
+    manager.HandleEvent(*sysEvent);
+    ASSERT_TRUE(manager.GetPageHistory("process_1", 1234).empty());
+
+    sysEvent->uid_ = getuid();
+    manager.HandleEvent(*sysEvent);
+    ASSERT_FALSE(manager.GetPageHistory("process_1", 1234).empty());
+}
+
+/**
+ * @tc.name: PageHistoryManager003
+ * @tc.desc: Test INTERACTION_JANK event records page history under pid parsed from APP_PID
+ * @tc.type: FUNC
+ */
+HWTEST_F(FaultloggerUnittest, PageHistoryManager003, testing::ext::TestSize.Level3)
+{
+    auto& manager = PageHistoryManager::GetInstance();
+    ClearPageHistoryRecorder(manager);
+    auto sysEvent = CreateInteractionJankEvent("process_1");
+
+    manager.HandleEvent(*sysEvent);
+    ASSERT_TRUE(manager.GetPageHistory("process_1", 1234).empty());
+    ASSERT_TRUE(manager.GetPageHistory("process_1", MOCK_HIVIEW_PID).empty());
+
+    sysEvent->SetEventValue("APP_PID", static_cast<int64_t>(1234));
+    manager.HandleEvent(*sysEvent);
+    ASSERT_EQ(manager.GetPageHistory("process_1", 1234), "  14:37:11.234 /test/testPageUrl:testPageName\n");
+    ASSERT_TRUE(manager.GetPageHistory("process_1", MOCK_HIVIEW_PID).empty());
+}
+
+/**
+ * @tc.name: PageHistoryManager004
+ * @tc.desc: Test page trace timestamp uses STARTTIME and falls back to happenTime when invalid
+ * @tc.type: FUNC
+ */
+HWTEST_F(FaultloggerUnittest, PageHistoryManager004, testing::ext::TestSize.Level3)
+{
+    auto& manager = PageHistoryManager::GetInstance();
+    ClearPageHistoryRecorder(manager);
+    auto sysEvent = CreateInteractionJankEvent("process_1");
+    sysEvent->SetEventValue("APP_PID", static_cast<int64_t>(1234));
+
+    manager.HandleEvent(*sysEvent);
+    std::string timeStr = "  14:37:11.234 /test/testPageUrl:testPageName\n";
     ASSERT_EQ(manager.GetPageHistory("process_1", 1234), timeStr);
 
-    for (size_t i = 1; i <= manager.recorder_.MAX_RECORDED_PROCESS_NUM; i++) {
+    sysEvent->SetEventValue("STARTTIME", static_cast<uint64_t>(1755067030000));
+    manager.HandleEvent(*sysEvent);
+    timeStr = "  14:37:10.000 /test/testPageUrl:testPageName\n" + timeStr;
+    ASSERT_EQ(manager.GetPageHistory("process_1", 1234), timeStr);
+
+    sysEvent->SetEventValue("STARTTIME", static_cast<uint64_t>(32503680000000));
+    manager.HandleEvent(*sysEvent);
+    timeStr = "  14:37:11.234 /test/testPageUrl:testPageName\n" + timeStr;
+    ASSERT_EQ(manager.GetPageHistory("process_1", 1234), timeStr);
+}
+
+/**
+ * @tc.name: PageHistoryManager005
+ * @tc.desc: Test page history recorder evicts the least recently used process when exceeding limit
+ * @tc.type: FUNC
+ */
+HWTEST_F(FaultloggerUnittest, PageHistoryManager005, testing::ext::TestSize.Level3)
+{
+    auto& manager = PageHistoryManager::GetInstance();
+    ClearPageHistoryRecorder(manager);
+    SysEventCreator sysEventCreator("AAFWK", "ABILITY_ONFOREGROUND", SysEventCreator::FAULT);
+    sysEventCreator.SetKeyValue("BUNDLE_NAME", "process_1");
+    sysEventCreator.SetKeyValue("name_", "ABILITY_ONFOREGROUND");
+    auto sysEvent = std::make_shared<SysEvent>("test", nullptr, sysEventCreator);
+    sysEvent->pid_ = 1234;
+
+    for (size_t i = 1; i <= manager.recorder_.MAX_RECORDED_PROCESS_NUM + 1; i++) {
         std::string process = "test_process_" + std::to_string(i);
         sysEvent->SetEventValue("BUNDLE_NAME", process);
         manager.HandleEvent(*sysEvent);
     }
     ASSERT_EQ(manager.recorder_.MAX_RECORDED_PROCESS_NUM, manager.recorder_.pagesList_.size());
     ASSERT_EQ(manager.recorder_.MAX_RECORDED_PROCESS_NUM, manager.recorder_.lruCache_.size());
+    ASSERT_TRUE(manager.GetPageHistory("test_process_1", 1234).empty());
+    ASSERT_FALSE(manager.GetPageHistory("test_process_21", 1234).empty());
 }
 
 /**
