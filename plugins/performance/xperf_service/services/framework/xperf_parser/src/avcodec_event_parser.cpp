@@ -27,13 +27,13 @@ namespace HiviewDFX {
 OhosXperfEvent* ParseAvcodecVideoJankEventMsg(const std::string& msg)
 {
     AvcodecJankEvent* event = new AvcodecJankEvent();
-    ExtractStrToLong(msg, event->uniqueId, TAG_UNIQUE_ID, TAG_PID, 0);
-    ExtractStrToInt(msg, event->pid, TAG_PID, TAG_BUNDLE_NAME, 0);
-    ExtractStrToStr(msg, event->bundleName, TAG_BUNDLE_NAME, TAG_SURFACE_NAME, "NA");
-    ExtractStrToStr(msg, event->surfaceName, TAG_SURFACE_NAME, TAG_FAULT_ID, "NA");
-    ExtractStrToInt16(msg, event->faultId, TAG_FAULT_ID, TAG_FAULT_CODE, 0);
-    ExtractStrToInt16(msg, event->faultCode, TAG_FAULT_CODE, TAG_JANK_REASON, -1);
-    ExtractStrToStr(msg, event->jankReason, TAG_JANK_REASON, "", "NA");
+    ExtractStrToLong(msg, event->uniqueId, TAG_UNIQUE_ID, 0);
+    ExtractStrToInt(msg, event->pid, TAG_PID, 0);
+    ExtractStrToStr(msg, event->bundleName, TAG_BUNDLE_NAME, "NA");
+    ExtractStrToStr(msg, event->surfaceName, TAG_SURFACE_NAME, "NA");
+    ExtractStrToInt16(msg, event->faultId, TAG_FAULT_ID, 0);
+    ExtractStrToInt16(msg, event->faultCode, TAG_FAULT_CODE, -1);
+    ExtractStrToStr(msg, event->jankReason, TAG_JANK_REASON, "NA");
     return event;
 }
 
@@ -42,12 +42,12 @@ OhosXperfEvent* ParseAvcodecVideoJankEventMsg(const std::string& msg)
 OhosXperfEvent* ParseAvcodecFirstFrame(const std::string& msg)
 {
     AvcodecFrame* event = new AvcodecFrame();
-    ExtractStrToLong(msg, event->uniqueId, TAG_UNIQUE_ID, TAG_PID, 0);
-    ExtractStrToInt(msg, event->pid, TAG_PID, TAG_BUNDLE_NAME, 0);
-    ExtractStrToStr(msg, event->bundleName, TAG_BUNDLE_NAME, TAG_SURFACE_NAME, "NA");
-    ExtractStrToStr(msg, event->surfaceName, TAG_SURFACE_NAME, TAG_FPS, "NA");
-    ExtractStrToInt(msg, event->fps, TAG_FPS, TAG_REPORT_INTERVAL, 0);
-    ExtractStrToInt(msg, event->reportInterval, TAG_REPORT_INTERVAL, "", 0);
+    ExtractStrToLong(msg, event->uniqueId, TAG_UNIQUE_ID, 0);
+    ExtractStrToInt(msg, event->pid, TAG_PID, 0);
+    ExtractStrToStr(msg, event->bundleName, TAG_BUNDLE_NAME, "NA");
+    ExtractStrToStr(msg, event->surfaceName, TAG_SURFACE_NAME, "NA");
+    ExtractStrToInt(msg, event->fps, TAG_FPS, 0);
+    ExtractStrToInt(msg, event->reportInterval, TAG_REPORT_INTERVAL, 0);
     return event;
 }
 
@@ -60,12 +60,12 @@ OhosXperfEvent* ParseVoid(const std::string& msg)
 OhosXperfEvent* ParseAvcodecFault(const std::string& msg)
 {
     AvcodecFaultEvent* event = new AvcodecFaultEvent();
-    ExtractStrToLong(msg, event->uniqueId, TAG_UNIQUE_ID, TAG_SURFACE_NAME, 0);
-    ExtractStrToStr(msg, event->surfaceName, TAG_SURFACE_NAME, "#LAST_FLUSH_TIME:", "");
-    ExtractStrToLong(msg, event->lastFlushTime, "#LAST_FLUSH_TIME:", "#DURATION:", 0);
-    ExtractStrToLong(msg, event->duration, "#DURATION:", "#PID:", 0);
-    ExtractStrToInt(msg, event->pid, "#PID:", "#BUNDLE_NAME:", 0);
-    ExtractStrToStr(msg, event->bundleName, "#BUNDLE_NAME:", "", "");
+    ExtractStrToLong(msg, event->uniqueId, TAG_UNIQUE_ID, 0);
+    ExtractStrToStr(msg, event->surfaceName, TAG_SURFACE_NAME, "");
+    ExtractStrToLong(msg, event->lastFlushTime, "#LAST_FLUSH_TIME:", 0);
+    ExtractStrToLong(msg, event->duration, "#DURATION:", 0);
+    ExtractStrToInt(msg, event->pid, "#PID:", 0);
+    ExtractStrToStr(msg, event->bundleName, "#BUNDLE_NAME:", "");
     return event;
 }
 
@@ -73,14 +73,14 @@ OhosXperfEvent* ParseAvcodecFault(const std::string& msg)
 OhosXperfEvent* ParseAvcodecFrameStats(const std::string& msg)
 {
     AvcodecFrameStats* event = new AvcodecFrameStats();
-    ExtractStrToLong(msg, event->uniqueId, TAG_UNIQUE_ID, "#PID:", 0);
-    ExtractStrToInt(msg, event->pid, "#PID:", "#BUNDLE_NAME:", 0);
-    ExtractStrToStr(msg, event->bundleName, "#BUNDLE_NAME:", "#SURFACE_NAME:", "");
-    ExtractStrToStr(msg, event->surfaceName, "#SURFACE_NAME:", "#BEGIN_TIME:", "");
-    ExtractStrToLong(msg, event->beginTime, "#BEGIN_TIME:", "#END_TIME:", 0);
-    ExtractStrToLong(msg, event->endTime, "#END_TIME:", "#TIMES:", 0);
-    ExtractStrToInt(msg, event->times, "#TIMES:", "#TOTAL_DUR", 0);
-    ExtractStrToLong(msg, event->totalDur, "#TOTAL_DUR:", "", 0);
+    ExtractStrToLong(msg, event->uniqueId, TAG_UNIQUE_ID, 0);
+    ExtractStrToInt(msg, event->pid, "#PID:", 0);
+    ExtractStrToStr(msg, event->bundleName, "#BUNDLE_NAME:", "");
+    ExtractStrToStr(msg, event->surfaceName, "#SURFACE_NAME:", "");
+    ExtractStrToLong(msg, event->beginTime, "#BEGIN_TIME:", 0);
+    ExtractStrToLong(msg, event->endTime, "#END_TIME:", 0);
+    ExtractStrToInt(msg, event->times, "#TIMES:", 0);
+    ExtractStrToLong(msg, event->totalDur, "#TOTAL_DUR:", 0);
     return event;
 }
 

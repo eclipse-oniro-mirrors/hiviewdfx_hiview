@@ -24,12 +24,12 @@ namespace HiviewDFX {
 OhosXperfEvent* ParseRsVideoJankEventMsg(const std::string& msg)
 {
     RsJankEvent* event = new RsJankEvent();
-    ExtractStrToLong(msg, event->uniqueId, TAG_UNIQUE_ID, TAG_FAULT_ID, 0);
-    ExtractStrToInt16(msg, event->faultId, TAG_FAULT_ID, TAG_FAULT_CODE, 0);
-    ExtractStrToInt16(msg, event->faultCode, TAG_FAULT_CODE, TAG_MAX_FRAME_TIME, 0);
-    ExtractStrToInt(msg, event->maxFrameTime, TAG_MAX_FRAME_TIME, TAG_HAPPEN_TIME, 0);
-    ExtractStrToLong(msg, event->happenTime, TAG_HAPPEN_TIME, TAG_SURFACE_NAME, 0);
-    ExtractStrToStr(msg, event->surfaceName, TAG_SURFACE_NAME, TAG_END, "");
+    ExtractStrToLong(msg, event->uniqueId, TAG_UNIQUE_ID, 0);
+    ExtractStrToInt16(msg, event->faultId, TAG_FAULT_ID, 0);
+    ExtractStrToInt16(msg, event->faultCode, TAG_FAULT_CODE, 0);
+    ExtractStrToInt(msg, event->maxFrameTime, TAG_MAX_FRAME_TIME, 0);
+    ExtractStrToLong(msg, event->happenTime, TAG_HAPPEN_TIME, 0);
+    ExtractStrToStr(msg, event->surfaceName, TAG_SURFACE_NAME, "");
     return event;
 }
 
@@ -37,12 +37,12 @@ OhosXperfEvent* ParseRsVideoJankEventMsg(const std::string& msg)
 OhosXperfEvent* ParseRsVideoFrameStatsMsg(const std::string& msg)
 {
     RsVideoFrameStatsEvent* event = new RsVideoFrameStatsEvent();
-    ExtractStrToLong(msg, event->uniqueId, TAG_UNIQUE_ID, TAG_DURATION, 0);
-    ExtractStrToInt(msg, event->duration, TAG_DURATION, TAG_AVG_FPS, 0);
-    ExtractStrToInt16(msg, event->avgFPS, TAG_AVG_FPS, TAG_INTERVAL_COUNT, 0);
-    ExtractStrToInt(msg, event->intervalExceedCount, TAG_INTERVAL_COUNT, TAG_INTERVAL_LATENCY, 0);
-    ExtractStrToLong(msg, event->intervalExceedLatency, TAG_INTERVAL_LATENCY, TAG_START_TIME, 0);
-    ExtractStrToLong(msg, event->intervalExceedLatency, TAG_START_TIME, TAG_END, 0);
+    ExtractStrToLong(msg, event->uniqueId, TAG_UNIQUE_ID, 0);
+    ExtractStrToInt(msg, event->duration, TAG_DURATION, 0);
+    ExtractStrToInt16(msg, event->avgFPS, TAG_AVG_FPS, 0);
+    ExtractStrToInt(msg, event->intervalExceedCount, TAG_INTERVAL_COUNT, 0);
+    ExtractStrToLong(msg, event->intervalExceedLatency, TAG_INTERVAL_LATENCY, 0);
+    ExtractStrToLong(msg, event->startTime, TAG_START_TIME, 0);
     return event;
 }
 
@@ -50,8 +50,8 @@ OhosXperfEvent* ParseRsVideoFrameStatsMsg(const std::string& msg)
 OhosXperfEvent* ParseRsVideoExceptStopMsg(const std::string& msg)
 {
     RsVideoExceptStopEvent* event = new RsVideoExceptStopEvent();
-    ExtractStrToLong(msg, event->uniqueId, TAG_UNIQUE_ID, TAG_HAPPEN_TIME, 0);
-    ExtractStrToLong(msg, event->happenTime, TAG_HAPPEN_TIME, "", 0);
+    ExtractStrToLong(msg, event->uniqueId, TAG_UNIQUE_ID, 0);
+    ExtractStrToLong(msg, event->happenTime, TAG_HAPPEN_TIME, 0);
     return event;
 }
 
@@ -59,8 +59,8 @@ OhosXperfEvent* ParseRsVideoExceptStopMsg(const std::string& msg)
 OhosXperfEvent* ParseRsVideoFirstFrameMsg(const std::string& msg)
 {
     VideoFirstEvent* event = new VideoFirstEvent();
-    ExtractStrToLong(msg, event->uniqueId, TAG_UNIQUE_ID, TAG_HAPPEN_TIME, 0);
-    ExtractStrToLong(msg, event->happenTime, TAG_HAPPEN_TIME, TAG_END, 0);
+    ExtractStrToLong(msg, event->uniqueId, TAG_UNIQUE_ID, 0);
+    ExtractStrToLong(msg, event->happenTime, TAG_HAPPEN_TIME, 0);
     return event;
 }
 
@@ -68,9 +68,9 @@ OhosXperfEvent* ParseRsVideoFirstFrameMsg(const std::string& msg)
 OhosXperfEvent* ParseRsVideoSecondFrameMsg(const std::string& msg)
 {
     VideoSecondEvent* event = new VideoSecondEvent();
-    ExtractStrToLong(msg, event->uniqueId, TAG_UNIQUE_ID, TAG_MAX_FRAME_TIME, 0);
-    ExtractStrToInt(msg, event->maxFrameTime, TAG_MAX_FRAME_TIME, TAG_HAPPEN_TIME, 0);
-    ExtractStrToLong(msg, event->happenTime, TAG_HAPPEN_TIME, TAG_END, 0);
+    ExtractStrToLong(msg, event->uniqueId, TAG_UNIQUE_ID, 0);
+    ExtractStrToInt(msg, event->maxFrameTime, TAG_MAX_FRAME_TIME, 0);
+    ExtractStrToLong(msg, event->happenTime, TAG_HAPPEN_TIME, 0);
     return event;
 }
 } // namespace HiviewDFX

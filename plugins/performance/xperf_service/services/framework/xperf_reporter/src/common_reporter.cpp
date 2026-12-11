@@ -14,7 +14,6 @@
  */
 #include "common_reporter.h"
 #include "event_bridge.h"
-#include "perf_utils.h"
 
 namespace OHOS {
 namespace HiviewDFX {
@@ -23,8 +22,7 @@ void CommonReporter::ReportInteractionEvent(const std::string& domain, const std
     const std::string& eventData)
 {
     std::string data;
-    data.append("EVENT_DATA:").append(eventData)
-        .append("#HAPPEN_TIME:").append(std::to_string(GetCurrentSystimeMs()));
+    data.append("EVENT_DATA:").append(eventData);
     EventBridge::GetInstance().OnEvent(domain, event, data);
 }
 } // namespace HiviewDFX
