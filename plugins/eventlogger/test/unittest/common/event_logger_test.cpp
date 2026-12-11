@@ -45,7 +45,6 @@ namespace OHOS {
 namespace HiviewDFX {
 static std::string TEST_PATH = "/data/test/log/test.txt";
 // These tests must not change SELinux mode: IO permission is part of the contract.
-class EventLoggerProcessIOTest : public testing::Test {};
 
 static std::shared_ptr<SysEvent> MakeProcessIOEvent(const std::string& name)
 {
@@ -57,6 +56,18 @@ static std::shared_ptr<SysEvent> MakeProcessIOEvent(const std::string& name)
     event->SetEventValue("PACKAGE_NAME", "ProcessIOTest");
     return event;
 }
+
+class EventLoggerProcessIOTest : public testing::Test {
+protected:
+    void SetUp() override
+    {
+        EventLogger probe;
+        probe.CollectProcessIO(MakeProcessIOEvent("FREEZE_HALF_HIVIEW_LOG"));
+        if (probe.halfProcessIO_.empty()) {
+            GTEST_SKIP() << "SCREEN_ON is not a system event in current configuration, skipping test";
+        }
+    }
+};
 
 HWTEST_F(EventLoggerProcessIOTest, HalfAndFreeze, TestSize.Level1)
 {

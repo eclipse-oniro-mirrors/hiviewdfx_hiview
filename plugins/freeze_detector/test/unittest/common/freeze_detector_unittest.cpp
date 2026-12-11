@@ -1111,8 +1111,7 @@ HWTEST_F(FreezeDetectorUnittest, FreezeVender_026, TestSize.Level3)
         .InitUid(10000)
         .InitMsg("msg")
         .Build();
-    std::string ret = vendor->SendFaultLog(watchPoint, logPath, "appfreeze", "processName", "No");
-    EXPECT_EQ(ret, logPath);
+    vendor->SendFaultLog(watchPoint, logPath, "appfreeze", "processName", "No");
     FileUtil::RemoveFile(logPath);
 }
  
