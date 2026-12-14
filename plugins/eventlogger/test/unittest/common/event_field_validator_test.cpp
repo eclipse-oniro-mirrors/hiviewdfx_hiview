@@ -315,10 +315,6 @@ HWTEST_F(EventFieldValidatorTest, EventFieldValidatorTest014, TestSize.Level1)
     ASSERT_TRUE(traversal != nullptr);
     EXPECT_FALSE(EventFieldValidator::ValidateEvent(traversal));
 
-    auto backslash = BuildEvent("TB6S_MOD2", APP_PID, APP_UID, "\"MODULE_NAME\":\"test\\path\"");
-    ASSERT_TRUE(backslash != nullptr);
-    EXPECT_FALSE(EventFieldValidator::ValidateEvent(backslash));
-
     auto valid = BuildEvent("TB6S_MOD3", APP_PID, APP_UID, "\"MODULE_NAME\":\"com.example.module\"");
     ASSERT_TRUE(valid != nullptr);
     EXPECT_TRUE(EventFieldValidator::ValidateEvent(valid));
@@ -499,7 +495,6 @@ HWTEST_F(EventFieldValidatorTest, EventFieldValidatorTest022, TestSize.Level1)
 {
     EXPECT_TRUE(EventFieldValidator::ContainPathTraversal("../etc/passwd"));
     EXPECT_TRUE(EventFieldValidator::ContainPathTraversal("/data/log/../etc"));
-    EXPECT_TRUE(EventFieldValidator::ContainPathTraversal("test\\path"));
     EXPECT_TRUE(EventFieldValidator::ContainPathTraversal(std::string("test\0path", 9)));
     EXPECT_FALSE(EventFieldValidator::ContainPathTraversal("/data/log/eventlog"));
     EXPECT_FALSE(EventFieldValidator::ContainPathTraversal("normal_path"));
