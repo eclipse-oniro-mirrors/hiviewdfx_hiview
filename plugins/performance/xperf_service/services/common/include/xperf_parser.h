@@ -45,22 +45,22 @@ inline constexpr const char TAG_LAST_COMPONENT[] = "#LAST_COMPONENT:";
 inline constexpr const char TAG_IS_LAUNCH[] = "#IS_LAUNCH:";
 inline constexpr const char TAG_COMPONENT_INFO[] = "#COMPONENT_INFO:";
 inline constexpr const char TAG_START_TIME[] = "#START_TIME:";
-inline constexpr const char TAG_END[] = "";
 
-bool ExtractSubTag(const std::string& msg, std::string &value, const char* preTag,
-    const char* nextTag);
+// 按 preTag 解析：值延伸到下一个 '#'（下一个字段前缀）或字符串末尾。
+// 所有字段都以 '#KEY:' 为前缀，下一个 '#' 即字段边界。
+bool ExtractSubTag(const std::string& msg, std::string &value, const char* preTag);
 
 void ExtractStrToLong(const std::string &msg, int64_t &result, const char* preTag,
-    const char* nextTag, int64_t defaultValue);
+    int64_t defaultValue);
 
 void ExtractStrToInt(const std::string &msg, int32_t &result, const char* preTag,
-    const char* nextTag, int32_t defaultValue);
+    int32_t defaultValue);
 
 void ExtractStrToInt16(const std::string &msg, int16_t &result, const char* preTag,
-    const char* nextTag, int16_t defaultValue);
- 
+    int16_t defaultValue);
+
 void ExtractStrToStr(const std::string &msg, std::string &result,
-    const char* preTag, const char* nextTag, const std::string& defaultValue);
+    const char* preTag, const std::string& defaultValue);
 
 } // namespace HiviewDFX
 } // namespace OHOS

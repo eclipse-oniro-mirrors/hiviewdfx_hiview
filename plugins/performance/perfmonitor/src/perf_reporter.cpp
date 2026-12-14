@@ -14,7 +14,6 @@
  */
 
 #include "perf_reporter.h"
- 
 #include "animator_monitor.h"
 #include "hisysevent.h"
 #include "hiview_logger.h"
@@ -23,6 +22,7 @@
 #include "perf_utils.h"
 #include "render_service_client/core/transaction/rs_interfaces.h"
 #include "scene_monitor.h"
+#include "securec.h"
 #include "xperf_event_builder.h"
 #include "xperf_event_reporter.h"
 #include "xperf_service_action_type.h"
@@ -73,6 +73,26 @@ namespace {
 #ifdef RESOURCE_SCHEDULE_SERVICE_ENABLE
     constexpr int32_t MAX_JANK_FRAME_TIME = 32;
 #endif // RESOURCE_SCHEDULE_SERVICE_ENABLE
+
+inline void AppendIntField(std::string& msg, const char* key, int value)
+{
+    char numBuf[32];
+    int len = snprintf_s(numBuf, sizeof(numBuf), sizeof(numBuf) - 1, "%d", value);
+    if (len < 0) {
+        numBuf[0] = '\0';
+    }
+    msg.append(key).append(numBuf);
+}
+
+inline void AppendIntField(std::string& msg, const char* key, long long value)
+{
+    char numBuf[32];
+    int len = snprintf_s(numBuf, sizeof(numBuf), sizeof(numBuf) - 1, "%lld", value);
+    if (len < 0) {
+        numBuf[0] = '\0';
+    }
+    msg.append(key).append(numBuf);
+}
 
 } // namespace
 
@@ -325,85 +345,71 @@ void EventReporter::ReportPageShowMsg(const std::string& pageUrl, const std::str
 
 void EventReporter::ReportEventComplete(DataBase& data)
 {
-    std::string eventName = "INTERACTION_COMPLETED_LATENCY";
     const auto& uniqueId = data.beginVsyncTime / NS_TO_MS;
-    const auto& appPid = data.baseInfo.pid;
-    const auto& bundleName = data.baseInfo.bundleName;
-    const auto& processName = data.baseInfo.processName;
-    const auto& abilityName = data.baseInfo.abilityName;
-    const auto& pageUrl = data.baseInfo.pageUrl;
-    const auto& versionCode = data.baseInfo.versionCode;
-    const auto& versionName = data.baseInfo.versionName;
-    const auto& pageName = data.baseInfo.pageName;
-    const auto& sceneId = data.sceneId;
-    const auto& sourceType = GetSourceTypeName(data.sourceType);
     auto inputTime = data.inputTime;
     ConvertRealtimeToSystime(data.inputTime, inputTime);
     const auto& animationStartLantency = (data.beginVsyncTime - data.inputTime) / NS_TO_MS;
     const auto& animationEndLantency = (data.endVsyncTime - data.beginVsyncTime) / NS_TO_MS;
     const auto& e2eLatency = animationStartLantency + animationEndLantency;
-    const auto& note = data.baseInfo.note;
-    XperfServiceClient::GetInstance().NotifyToXperf(
-        static_cast<int32_t>(DomainId::PERFMONITOR),
-        static_cast<int32_t>(PerfEventCode::ACE_INTERACTION_COMPLETED_LATENCY),
-        "#UNIQUE_ID:" + std::to_string(uniqueId) +
-        "#APP_PID:" + std::to_string(appPid) +
-        "#BUNDLE_NAME:" + bundleName +
-        "#PROCESS_NAME:" + processName +
-        "#ABILITY_NAME:" + abilityName +
-        "#PAGE_URL:" + pageUrl +
-        "#VERSION_CODE:" + std::to_string(versionCode) +
-        "#VERSION_NAME:" + versionName +
-        "#PAGE_NAME:" + pageName +
-        "#SCENE_ID:" + sceneId +
-        "#SOURCE_TYPE:" + sourceType +
-        "#INPUT_TIME:" + std::to_string(inputTime) +
-        "#ANIMATION_START_LATENCY:" + std::to_string(animationStartLantency) +
-        "#ANIMATION_END_LATENCY:" + std::to_string(animationEndLantency) +
-        "#E2E_LATENCY:" + std::to_string(e2eLatency) +
-        "#NOTE:" + note);
     XPERF_TRACE_SCOPED("INTERACTION_COMPLETED_LATENCY: sceneId =%s, inputTime=%lld(ms),"
-        "e2eLatency=%lld(ms)", sceneId.c_str(),
+        "e2eLatency=%lld(ms)", data.sceneId.c_str(),
         static_cast<long long>(inputTime), static_cast<long long>(e2eLatency));
+    std::string msg;
+    AppendIntField(msg, "#UNIQUE_ID:", static_cast<long long>(uniqueId));
+    AppendIntField(msg, "#APP_PID:", data.baseInfo.pid);
+    msg.append("#BUNDLE_NAME:").append(data.baseInfo.bundleName);
+    msg.append("#PROCESS_NAME:").append(data.baseInfo.processName);
+    msg.append("#ABILITY_NAME:").append(data.baseInfo.abilityName);
+    msg.append("#PAGE_URL:").append(data.baseInfo.pageUrl);
+    AppendIntField(msg, "#VERSION_CODE:", data.baseInfo.versionCode);
+    msg.append("#VERSION_NAME:").append(data.baseInfo.versionName);
+    msg.append("#PAGE_NAME:").append(data.baseInfo.pageName);
+    msg.append("#SCENE_ID:").append(data.sceneId);
+    msg.append("#SOURCE_TYPE:").append(GetSourceTypeName(data.sourceType));
+    AppendIntField(msg, "#INPUT_TIME:", static_cast<long long>(inputTime));
+    AppendIntField(msg, "#ANIMATION_START_LATENCY:", static_cast<long long>(animationStartLantency));
+    AppendIntField(msg, "#ANIMATION_END_LATENCY:", static_cast<long long>(animationEndLantency));
+    AppendIntField(msg, "#E2E_LATENCY:", static_cast<long long>(e2eLatency));
+    msg.append("#NOTE:").append(data.baseInfo.note);
+    XperfServiceClient::GetInstance().NotifyToXperf(static_cast<int32_t>(DomainId::PERFMONITOR),
+        static_cast<int32_t>(PerfEventCode::ACE_INTERACTION_COMPLETED_LATENCY), msg);
 }
 
 void EventReporter::ReportEventJankFrame(DataBase& data)
 {
-    std::string eventName = "INTERACTION_APP_JANK";
-    const auto& uniqueId = data.beginVsyncTime / NS_TO_MS;
     auto startTime = data.beginVsyncTime;
     ConvertRealtimeToSystime(data.beginVsyncTime, startTime);
-    const auto& durition = (data.endVsyncTime - data.beginVsyncTime) / NS_TO_MS;
     const auto& maxFrameTime = data.maxFrameTime / NS_TO_MS;
     std::string jankStr = nlohmann::json(data.jankCount).dump();
-    XperfServiceClient::GetInstance().NotifyToXperf(
-        static_cast<int32_t>(DomainId::PERFMONITOR),
-        static_cast<int32_t>(PerfEventCode::ACE_INTERACTION_APP_JANK),
-        "#UNIQUE_ID:" + std::to_string(uniqueId) +
-        "#SCENE_ID:" + data.sceneId +
-        "#PROCESS_NAME:" + data.baseInfo.processName +
-        "#MODULE_NAME:" + data.baseInfo.bundleName +
-        "#ABILITY_NAME:" + data.baseInfo.abilityName +
-        "#PAGE_URL:" + data.baseInfo.pageUrl +
-        "#VERSION_CODE:" + std::to_string(data.baseInfo.versionCode) +
-        "#VERSION_NAME:" + data.baseInfo.versionName +
-        "#PAGE_NAME:" + data.baseInfo.pageName +
-        "#APP_PID:" + std::to_string(data.baseInfo.pid) +
-        "#STARTTIME:" + std::to_string(startTime) +
-        "#DURITION:" + std::to_string(durition) +
-        "#TOTAL_FRAMES:" + std::to_string(data.totalFrames) +
-        "#TOTAL_MISSED_FRAMES:" + std::to_string(data.totalMissed) +
-        "#SCROLL_JANK_THRESHOLD:" + std::to_string(SceneMonitor::GetInstance().GetScrollJankThreshold()) +
-        "#MAX_FRAMETIME:" + std::to_string(maxFrameTime) +
-        "#MAX_FRAMETIME_SINCE_START:" + std::to_string(data.maxFrameTimeSinceStart) +
-        "#MAX_HITCH_TIME:" + std::to_string(data.maxHitchTime) +
-        "#MAX_HITCH_TIME_SINCE_START:" + std::to_string(data.maxHitchTimeSinceStart) +
-        "#MAX_SEQ_MISSED_FRAMES:" + std::to_string(data.maxSuccessiveFrames) +
-        "#NOTE:" + data.baseInfo.note +
-        "#DISPLAY_ANIMATOR:" + std::to_string(data.isDisplayAnimator) +
-        "#JANK_COUNT:" + jankStr +
-        "#ACTION_TYPE:" + GetActionTypeName(data.actionType) +
-        "#POS:" + data.pos);
+    const auto& uniqueId = data.beginVsyncTime / NS_TO_MS;
+    const auto& durition = (data.endVsyncTime - data.beginVsyncTime) / NS_TO_MS;
+    std::string msg;
+    AppendIntField(msg, "#UNIQUE_ID:", static_cast<long long>(uniqueId));
+    msg.append("#SCENE_ID:").append(data.sceneId);
+    msg.append("#PROCESS_NAME:").append(data.baseInfo.processName);
+    msg.append("#MODULE_NAME:").append(data.baseInfo.bundleName);
+    msg.append("#ABILITY_NAME:").append(data.baseInfo.abilityName);
+    msg.append("#PAGE_URL:").append(data.baseInfo.pageUrl);
+    msg.append("#VERSION_NAME:").append(data.baseInfo.versionName);
+    msg.append("#PAGE_NAME:").append(data.baseInfo.pageName);
+    msg.append("#NOTE:").append(data.baseInfo.note);
+    msg.append("#JANK_COUNT:").append(jankStr);
+    msg.append("#ACTION_TYPE:").append(GetActionTypeName(data.actionType));
+    msg.append("#POS:").append(data.pos);
+    AppendIntField(msg, "#VERSION_CODE:", data.baseInfo.versionCode);
+    AppendIntField(msg, "#APP_PID:", data.baseInfo.pid);
+    AppendIntField(msg, "#STARTTIME:", static_cast<long long>(startTime));
+    AppendIntField(msg, "#DURITION:", static_cast<long long>(durition));
+    AppendIntField(msg, "#TOTAL_FRAMES:", data.totalFrames);
+    AppendIntField(msg, "#TOTAL_MISSED_FRAMES:", data.totalMissed);
+    AppendIntField(msg, "#MAX_FRAMETIME:", static_cast<long long>(maxFrameTime));
+    AppendIntField(msg, "#MAX_FRAMETIME_SINCE_START:", static_cast<long long>(data.maxFrameTimeSinceStart));
+    AppendIntField(msg, "#MAX_HITCH_TIME:", static_cast<long long>(data.maxHitchTime));
+    AppendIntField(msg, "#MAX_HITCH_TIME_SINCE_START:", static_cast<long long>(data.maxHitchTimeSinceStart));
+    AppendIntField(msg, "#MAX_SEQ_MISSED_FRAMES:", data.maxSuccessiveFrames);
+    AppendIntField(msg, "#DISPLAY_ANIMATOR:", data.isDisplayAnimator);
+    XperfServiceClient::GetInstance().NotifyToXperf(static_cast<int32_t>(DomainId::PERFMONITOR),
+        static_cast<int32_t>(PerfEventCode::ACE_INTERACTION_APP_JANK), msg);
     XPERF_TRACE_SCOPED("INTERACTION_APP_JANK: sceneId =%s, startTime=%lld(ms),"
         "maxFrameTime=%lld(ms), pageName=%s, jankCount=%s", data.sceneId.c_str(), static_cast<long long>(startTime),
         static_cast<long long>(maxFrameTime), data.baseInfo.pageName.c_str(), jankStr.c_str());

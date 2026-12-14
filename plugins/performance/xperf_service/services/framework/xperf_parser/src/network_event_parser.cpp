@@ -26,11 +26,11 @@ namespace HiviewDFX {
 OhosXperfEvent* ParseNetworkFaultMsg(const std::string& msg)
 {
     NetworkJankEvent* event = new NetworkJankEvent();
-    ExtractStrToLong(msg, event->uniqueId, TAG_UNIQUE_ID, TAG_PID, 0);
-    ExtractStrToInt(msg, event->appPid, TAG_PID, TAG_BUNDLE_NAME, 0);
-    ExtractStrToStr(msg, event->bundleName, TAG_BUNDLE_NAME, TAG_FAULT_ID, "NA");
-    ExtractStrToInt16(msg, event->faultId, TAG_FAULT_ID, TAG_FAULT_CODE, 0);
-    ExtractStrToInt16(msg, event->faultCode, TAG_FAULT_CODE, "", -1);
+    ExtractStrToLong(msg, event->uniqueId, TAG_UNIQUE_ID, 0);
+    ExtractStrToInt(msg, event->appPid, TAG_PID, 0);
+    ExtractStrToStr(msg, event->bundleName, TAG_BUNDLE_NAME, "NA");
+    ExtractStrToInt16(msg, event->faultId, TAG_FAULT_ID, 0);
+    ExtractStrToInt16(msg, event->faultCode, TAG_FAULT_CODE, -1);
     return event;
 }
 

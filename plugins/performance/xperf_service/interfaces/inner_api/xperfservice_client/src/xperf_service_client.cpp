@@ -17,6 +17,7 @@
 #include "xperf_service_client.h"
 #include "iservice_registry.h"
 #include "ixperf_service.h"
+#include "perf_utils.h"
 #include "xperf_service_log.h"
 #include "system_ability_definition.h"
 #include "xperf_service_action_type.h"
@@ -101,11 +102,17 @@ void XperfServiceClient::XPerfServiceDeathRecipient::OnRemoteDied(const wptr<IRe
 
 void XperfServiceClient::NotifyToXperf(int32_t domainId, int32_t eventId, const std::string& msg)
 {
+    // 在加锁/发起 IPC 前补充 HAPPEN_TIME，避免等待锁或 IPC 排队导致时间戳偏晚。
+    // 若消息已携带（通常是更精确的事件发生时间），则不重复追加。
+    std::string data = msg;
+    if (data.find("#HAPPEN_TIME:") == std::string::npos) {
+        data.append("#HAPPEN_TIME:").append(std::to_string(GetCurrentSystimeMs()));
+    }
     std::lock_guard<std::mutex> lock(mutex);
     if (!CheckClientValid()) {
         return;
     }
-    client->NotifyToXperf(domainId, eventId, msg);
+    client->NotifyToXperf(domainId, eventId, data);
 }
 
 int32_t XperfServiceClient::RegisterEventListener(const std::string& caller, const sptr<IEventCallback>& cb,

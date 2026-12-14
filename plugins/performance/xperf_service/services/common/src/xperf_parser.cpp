@@ -24,77 +24,68 @@ namespace {
 namespace OHOS {
 namespace HiviewDFX {
 
-bool ExtractSubTag(const std::string& msg, std::string &value, const char* preTag,
-    const char* nextTag)
+bool ExtractSubTag(const std::string& msg, std::string &value, const char* preTag)
 {
     if (msg.empty() || preTag == nullptr || preTag[0] == '\0' || (msg.length() == strlen(preTag))) {
         return false;
     }
 
-    const char* tagBegin = strstr(msg.c_str(), preTag);
-    if (tagBegin == nullptr) {
+    size_t tagPos = msg.find(preTag);
+    if (tagPos == std::string::npos) {
         return false;
     }
 
-    tagBegin += strlen(preTag);
-    if (nextTag == nullptr || nextTag[0] == '\0') {
-        value = tagBegin;
-        return true;
-    }
-
-    const char* tagEnd = strstr(tagBegin, nextTag);
-    if (tagEnd == nullptr || tagEnd == tagBegin) {
+    size_t valueBegin = tagPos + strlen(preTag);
+    size_t tagEnd = msg.find('#', valueBegin);
+    size_t len = (tagEnd == std::string::npos) ? (msg.length() - valueBegin) : (tagEnd - valueBegin);
+    if (len == 0 || len > MAX_ALLOWED_LENGTH) {
         return false;
     }
-    size_t len = tagEnd - tagBegin;
-    if (len > MAX_ALLOWED_LENGTH) {
-        return false;
-    };
-    value = std::string(tagBegin, tagEnd - tagBegin);
+    value = msg.substr(valueBegin, len);
     return true;
 }
 
 void ExtractStrToLong(const std::string &msg, int64_t &result, const char* preTag,
-    const char* nextTag, int64_t defaultValue)
+    int64_t defaultValue)
 {
     std::string value;
-    if (ExtractSubTag(msg, value, preTag, nextTag)) {
+    if (ExtractSubTag(msg, value, preTag)) {
         result = atoll(value.c_str());
     } else {
-        LOGD("ExtractStrToLong error, preTag:%{public}s, nextTag:%{public}s", preTag, nextTag);
+        LOGD("ExtractStrToLong error, preTag:%{public}s", preTag);
         result = defaultValue;
     }
 }
- 
+
 void ExtractStrToInt(const std::string &msg, int32_t &result, const char* preTag,
-    const char* nextTag, int32_t defaultValue)
+    int32_t defaultValue)
 {
     std::string value;
-    if (ExtractSubTag(msg, value, preTag, nextTag)) {
+    if (ExtractSubTag(msg, value, preTag)) {
         result = atoi(value.c_str());
     } else {
-        LOGD("ExtractStrToInt error, preTag:%{public}s, nextTag:%{public}s", preTag, nextTag);
+        LOGD("ExtractStrToInt error, preTag:%{public}s", preTag);
         result = defaultValue;
     }
 }
 
 void ExtractStrToInt16(const std::string &msg, int16_t &result, const char* preTag,
-    const char* nextTag, int16_t defaultValue)
+    int16_t defaultValue)
 {
     std::string value;
-    if (ExtractSubTag(msg, value, preTag, nextTag)) {
+    if (ExtractSubTag(msg, value, preTag)) {
         result = static_cast<int16_t>(atoi(value.c_str()));
     } else {
-        LOGD("ExtractStrToInt16 error, preTag:%{public}s, nextTag:%{public}s", preTag, nextTag);
+        LOGD("ExtractStrToInt16 error, preTag:%{public}s", preTag);
         result = defaultValue;
     }
 }
- 
+
 void ExtractStrToStr(const std::string &msg, std::string &result,
-    const char* preTag, const char* nextTag, const std::string& defaultValue)
+    const char* preTag, const std::string& defaultValue)
 {
-    if (!ExtractSubTag(msg, result, preTag, nextTag)) {
-        LOGD("ExtractStrToStr error, preTag:%{public}s, nextTag:%{public}s", preTag, nextTag);
+    if (!ExtractSubTag(msg, result, preTag)) {
+        LOGD("ExtractStrToStr error, preTag:%{public}s", preTag);
         result = defaultValue;
     }
 }

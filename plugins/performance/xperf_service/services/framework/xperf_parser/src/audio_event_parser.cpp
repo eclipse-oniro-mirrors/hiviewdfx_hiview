@@ -26,11 +26,11 @@ namespace HiviewDFX {
 OhosXperfEvent* ParseAudioState(const std::string& msg)
 {
     AudioStateEvent* event = new AudioStateEvent();
-    ExtractStrToLong(msg, event->uniqueId, TAG_UNIQUE_ID, TAG_PID, 0);
-    ExtractStrToInt(msg, event->pid, TAG_PID, TAG_BUNDLE_NAME, 0);
-    ExtractStrToStr(msg, event->bundleName, TAG_BUNDLE_NAME, TAG_HAPPEN_TIME, "NA");
-    ExtractStrToLong(msg, event->happenTime, TAG_HAPPEN_TIME, TAG_STATUS, 0);
-    ExtractStrToInt16(msg, event->status, TAG_STATUS, "", -1);
+    ExtractStrToLong(msg, event->uniqueId, TAG_UNIQUE_ID, 0);
+    ExtractStrToInt(msg, event->pid, TAG_PID, 0);
+    ExtractStrToStr(msg, event->bundleName, TAG_BUNDLE_NAME, "NA");
+    ExtractStrToLong(msg, event->happenTime, TAG_HAPPEN_TIME, 0);
+    ExtractStrToInt16(msg, event->status, TAG_STATUS, -1);
     return event;
 }
 
