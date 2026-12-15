@@ -32,6 +32,8 @@ namespace {
 const std::string DEST_PATH = "";
 const std::string SOURCE_PATH = "/data/log/logpack/remotelog/";
 const std::string LOG_TYPE = "REMOTELOG";
+constexpr int HIVIEW_UID = 1201;
+constexpr int LOG_GROUPID = 1007;
 }
 void LoglibraryAgentTest::SetUpTestCase() {}
 
@@ -41,6 +43,7 @@ void LoglibraryAgentTest::SetUp()
 {
     AdapterLoglibraryTestTools::ApplyPermissionAccess();
     AdapterLoglibraryTestTools::CreateDir(SOURCE_PATH);
+    chown(SOURCE_PATH.c_str(), HIVIEW_UID, LOG_GROUPID);
 }
 
 void LoglibraryAgentTest::TearDown()
@@ -76,9 +79,11 @@ HWTEST_F(LoglibraryAgentTest, LoglibraryAgentMoveTest001, testing::ext::TestSize
 HWTEST_F(LoglibraryAgentTest, LoglibraryAgentRemoveTest001, testing::ext::TestSize.Level1)
 {
     std::string fileName = "Reove.txt";
-    FileUtil::SaveStringToFile(SOURCE_PATH + fileName, "removetestcontent", true);
+    std::string fullPath = SOURCE_PATH + fileName;
+    FileUtil::SaveStringToFile(fullPath, "removetestcontent", true);
+    chown(fullPath.c_str(), HIVIEW_UID, LOG_GROUPID);
     int32_t result = HiviewServiceAgent::GetInstance().Remove(LOG_TYPE, fileName);
-    ASSERT_EQ(result, -1);
+    ASSERT_EQ(result, 0);
 }
 }
 }
