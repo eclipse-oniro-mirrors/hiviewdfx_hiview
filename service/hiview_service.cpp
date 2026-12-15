@@ -368,8 +368,10 @@ CollectResult<int32_t> HiviewService::InnerResponseStartAppTrace(const UCollectC
 CollectResult<int32_t> HiviewService::InnerResponseDumpAppTrace(const UCollectClient::AppCaller &appCaller)
 {
     auto ret = UCollectUtil::TraceCollector::Create()->DumpAppTrace(appCaller);
-    ShareAppEvent(appCaller, ret.data);
-    ReportMainThreadJankForTrace(appCaller, ret.retCode, ret.data);
+    if (ret.retCode == UcError::SUCCESS) {
+        ShareAppEvent(appCaller, ret.data);
+        ReportMainThreadJankForTrace(appCaller, ret.retCode, ret.data);
+    }
     return {ret.retCode};
 }
 #endif
