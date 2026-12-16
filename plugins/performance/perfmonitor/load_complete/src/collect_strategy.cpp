@@ -22,6 +22,7 @@
 
 namespace {
 constexpr int32_t NETWORK_SRC_TYPE = 2; // 网络图片对应的枚举值 2
+constexpr int32_t UNSUPPORTED_SRC_TYPE = -1; // Attach默认初值
 constexpr int64_t DELETE_CLUSTER_THRESHOLD_MS = 100;
 } // namespace
 
@@ -34,14 +35,6 @@ void DetectCollectStrategy::AddComponent(int32_t componentId, int32_t sourceType
     XPERF_TRACE_SCOPED(
         "[LoadCompleteMonitor] AddComponent componentId:%d, sourceType:%d, isVisible:%d",
         componentId, sourceType, isVisible);
-
-    if (attachInfo_.isAllStopDetect) {
-        auto it = imageInfoMap_.find(componentId);
-        if (it != imageInfoMap_.end()) {
-            it->second.isStopDetect = true;
-        }
-        return;
-    }
 
     auto it = imageInfoMap_.find(componentId);
     if (it == imageInfoMap_.end()) {
@@ -79,33 +72,16 @@ void DetectCollectStrategy::AddComponent(int32_t componentId, int32_t sourceType
     return;
 }
 
-// 阈值与豁免由调用方传入
-void DetectCollectStrategy::AttachComponent(int32_t componentId, int64_t threshold, int32_t exemptCount)
+void DetectCollectStrategy::AttachComponent(int32_t componentId)
 {
-    XPERF_TRACE_SCOPED("[LoadCompleteMonitor] AttachComponent componentId:%d, threshold:%lld, exemptCount:%d",
-        componentId, static_cast<long long>(threshold), exemptCount);
+    XPERF_TRACE_SCOPED("[LoadCompleteMonitor] AttachComponent componentId:%d", componentId);
     auto now = GetCurrentSystimeMs();
     auto it = imageInfoMap_.find(componentId);
-
-    attachInfo_.attachCount++;
-    // 阈值判断
-    bool thresholdExceeded = (attachInfo_.lastAttachTime != 0 && (now - attachInfo_.lastAttachTime) > threshold);
-    // 豁免判断
-    bool isExempted = (attachInfo_.attachCount <= exemptCount);
-    if (attachInfo_.isAllStopDetect || (thresholdExceeded && !isExempted)) {
-        attachInfo_.isAllStopDetect = true;
-        if (it != imageInfoMap_.end()) {
-            it->second.isDeleted = true;
-            it->second.isStopDetect = true;
-        }
-        return;
-    }
-    attachInfo_.lastAttachTime = now;
 
     if (it == imageInfoMap_.end()) {
         CompleteComponentInfo info;
         info.isVisible = true;
-        info.lastImageInfo.sourceType = -1;  // 待 Add 时刷新
+        info.lastImageInfo.sourceType = UNSUPPORTED_SRC_TYPE;  // 待 Add 时刷新
         info.lastImageInfo.completeTime = 0;
         info.attachTime = now;
         info.isDeleted = false;
@@ -200,9 +176,6 @@ void DetectCollectStrategy::Reset()
     imageInfoMap_.clear();
     webComponentInfos_.clear();
     isFirstTimeOut_ = false;
-    attachInfo_.isAllStopDetect = false;
-    attachInfo_.lastAttachTime = 0;
-    attachInfo_.attachCount = 0;
     return;
 }
 
@@ -241,7 +214,7 @@ CollectResult DetectCollectStrategy::CalculateResultForTransition(int64_t beginT
         lastLoadComponent = webStats.lastWebComponent;
     }
 
-    CollectResult result = {0, 0, 0, false, -1, -1, false, false, false, false, 0, 0};
+    CollectResult result = {0, 0, 0, -1, -1, false, false, false, false, 0, 0};
     result.monitoredNum = imgStats.monitoredNum;
     result.incompleteNum = imgStats.incompleteNum;
     result.lastLoadComponent = lastLoadComponent;
@@ -250,18 +223,17 @@ CollectResult DetectCollectStrategy::CalculateResultForTransition(int64_t beginT
     result.isIncludeWeb = !webComponentInfos_.empty();
     result.hasWebLCP = webStats.hasWebLCP;
     result.webTimeout = webStats.hasIncompleteWeb;
-    result.isAllStopDetect = attachInfo_.isAllStopDetect;
     result.lastImageId = imgStats.lastImageId;
     result.lastWebId = webStats.lastWebId;
     result.componentInfo = BuildComponentInfoBitmask(result.isIncludeWeb, result.imageTimeout, result.webTimeout);
 
     XPERF_TRACE_SCOPED("[LoadCompleteMonitor] Transition result: deadline:%lld, lastLoadComponent:%lld, "
-                       "monitoredNum:%d, incompleteNum:%d, deletedVisibleNum:%d, isAllStopDetect:%d, "
+                       "monitoredNum:%d, incompleteNum:%d, deletedVisibleNum:%d, "
                        "lastImageId:%d, lastWebId:%lld, imageTimeout:%d, isIncludeWeb:%d, webTimeout:%d, loadCost:%lld",
                        static_cast<long long>(deadline),
                        static_cast<long long>(lastLoadComponent),
                        imgStats.monitoredNum, imgStats.incompleteNum, imgStats.deletedVisibleNum,
-                       result.isAllStopDetect ? 1 : 0, result.lastImageId,
+                       result.lastImageId,
                        static_cast<long long>(result.lastWebId),
                        result.imageTimeout ? 1 : 0,
                        result.isIncludeWeb ? 1 : 0, result.webTimeout ? 1 : 0,
@@ -275,7 +247,7 @@ CollectResult DetectCollectStrategy::CalculateResultForLaunch(int64_t beginTime)
     ImageStatsFilter filter{0, false}; //  启动不需要基于deletetime来过滤
     ImageStatsResult imgStats = CollectImageStats(filter);
 
-    CollectResult result = {0, 0, 0, false, -1, -1, false, false, false, false, 0, 0};
+    CollectResult result = {0, 0, 0, -1, -1, false, false, false, false, 0, 0};
     result.monitoredNum = imgStats.monitoredNum;
     result.incompleteNum = imgStats.incompleteNum;
     result.lastLoadComponent = imgStats.lastLoadComponent;
@@ -284,19 +256,17 @@ CollectResult DetectCollectStrategy::CalculateResultForLaunch(int64_t beginTime)
     // 启动场景：不统计 Web，isIncludeWeb 与 webTimeout 恒 false
     result.isIncludeWeb = false;
     result.webTimeout = false;
-    result.isAllStopDetect = attachInfo_.isAllStopDetect;
     result.lastImageId = imgStats.lastImageId;
     result.lastWebId = -1;
     result.componentInfo = BuildComponentInfoBitmask(false, result.imageTimeout, false);
 
     XPERF_TRACE_SCOPED("[LoadCompleteMonitor] Launch result: lastLoadComponent:%lld, monitoredNum:%d, "
-                       "incompleteNum:%d, deletedVisibleNum:%d, isAllStopDetect:%d, lastImageId:%d, lastWebId:%lld, "
+                       "incompleteNum:%d, deletedVisibleNum:%d, lastImageId:%d, lastWebId:%lld, "
                        "imageTimeout:%d, loadCost:%lld",
                        static_cast<long long>(imgStats.lastLoadComponent),
                        imgStats.monitoredNum,
                        imgStats.incompleteNum,
                        imgStats.deletedVisibleNum,
-                       result.isAllStopDetect ? 1 : 0,
                        result.lastImageId,
                        static_cast<long long>(result.lastWebId),
                        result.imageTimeout ? 1 : 0,
@@ -329,7 +299,7 @@ int64_t DetectCollectStrategy::CalcTransitionDeadline() const
 }
 
 // 图片组件统计
-// 跳过 isDeleted / isStopDetect / !isVisible / sourceType == 网络图片
+// 跳过 isDeleted / isStopDetect / !isVisible / sourceType == 网络图片/attach默认的初值
 // attachTime == 0（从未 attach）的组件不纳入统计
 // deadline != 0 时，attachTime > deadline 的组件不纳入统计
 ImageStatsResult DetectCollectStrategy::CollectImageStats(
@@ -352,6 +322,11 @@ ImageStatsResult DetectCollectStrategy::CollectImageStats(
             info.lastImageInfo.sourceType == NETWORK_SRC_TYPE) {
             continue;
         }
+        // 单独attach图片也跳过
+        if (info.lastImageInfo.sourceType == UNSUPPORTED_SRC_TYPE &&
+            info.lastImageInfo.completeTime == 0) {
+                continue;
+            }
         stats.monitoredNum++;
         if (info.lastImageInfo.completeTime == 0) {
             stats.incompleteNum++;
@@ -427,6 +402,9 @@ void DetectCollectStrategy::WebContentPaintComplete(int64_t navigationId, int64_
     }
     auto it = webComponentInfos_.find(navigationId);
     if (it == webComponentInfos_.end()) {
+        return;
+    }
+    if (largestContentPaintTime <= 0) {
         return;
     }
     if (!isFirstTimeOut_) {
