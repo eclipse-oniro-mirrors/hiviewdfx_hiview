@@ -30,10 +30,6 @@ namespace {
 constexpr int64_t FIRST_TIMEOUT_DURATION_MS = 3000000;
 constexpr int64_t SECOND_TIMEOUT_DURATION_MS = 2000000;
 constexpr int64_t PAGE_LOAD_TIME_THRESHOLD = 100;
-// attach 间距阈值：启动场景不设置阈值，转场场景 500ms 不豁免
-constexpr int64_t LAUNCH_ATTACH_INTERVAL_THRESHOLD_MS = INT64_MAX;
-constexpr int64_t TRANSITION_ATTACH_INTERVAL_THRESHOLD_MS = 500;
-constexpr int32_t TRANSITION_ATTACH_EXEMPT_COUNT = 0;
 } // namespace
  
 namespace OHOS::HiviewDFX {
@@ -184,9 +180,9 @@ void LoadCompleteMonitor::SettleAndReport(const CollectResult& result)
 {
     int64_t loadCost = (result.lastLoadComponent > 0) ? result.lastLoadComponent - beginTime_ : -1;
     XPERF_TRACE_SCOPED("[LoadCompleteMonitor] FinishCollect summary: isLaunch:%d, beginTime:%lld, "
-        "lastLoadComponent:%lld, isAllStopDetect:%d, lastImageId:%d, lastWebId:%lld, loadCost:%lld",
+        "lastLoadComponent:%lld, lastImageId:%d, lastWebId:%lld, loadCost:%lld",
         isLaunch_ ? 1 : 0, static_cast<long long>(beginTime_),
-        static_cast<long long>(result.lastLoadComponent), result.isAllStopDetect ? 1 : 0,
+        static_cast<long long>(result.lastLoadComponent),
         result.lastImageId, static_cast<long long>(result.lastWebId), static_cast<long long>(loadCost));
     if (loadCost == -1 || loadCost > PAGE_LOAD_TIME_THRESHOLD) {
         int64_t lastComponent = (result.lastLoadComponent > 0) ? result.lastLoadComponent : -1;
@@ -197,7 +193,6 @@ void LoadCompleteMonitor::SettleAndReport(const CollectResult& result)
             .isLaunch = isLaunch_,
             .componentInfo = result.componentInfo,
             .isIncludeWeb = result.isIncludeWeb,
-            .isAllStopDetect = result.isAllStopDetect,
             .lastImageId = result.lastImageId,
             .lastWebId = result.lastWebId,
         };
@@ -267,11 +262,7 @@ void LoadCompleteMonitor::CompleteLoadComponentInternal(int32_t componentId, boo
 void LoadCompleteMonitor::AttachComponentInternal(int32_t componentId)
 {
     if (collectStrategy_) {
-        // 根据 isLaunch_ 选择阈值与豁免策略
-        int64_t threshold = isLaunch_ ? LAUNCH_ATTACH_INTERVAL_THRESHOLD_MS
-                                      : TRANSITION_ATTACH_INTERVAL_THRESHOLD_MS;
-        int64_t exemptCount = isLaunch_ ? 0 : TRANSITION_ATTACH_EXEMPT_COUNT;
-        collectStrategy_->AttachComponent(componentId, threshold, exemptCount);
+        collectStrategy_->AttachComponent(componentId);
     }
 }
 

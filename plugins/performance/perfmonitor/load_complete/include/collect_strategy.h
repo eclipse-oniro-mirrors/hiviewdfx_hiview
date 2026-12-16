@@ -30,7 +30,6 @@ struct CollectResult {
     int32_t monitoredNum{0};
     int32_t incompleteNum{0};
     int64_t lastLoadComponent{0};
-    bool isAllStopDetect{false};
     int32_t lastImageId{-1};
     int64_t lastWebId{-1};
     bool isIncludeWeb{false};
@@ -100,7 +99,7 @@ struct WebStatsResult {
 class DetectCollectStrategy {
 public:
     void AddComponent(int32_t componentId, int32_t sourceType, bool isVisible);
-    void AttachComponent(int32_t componentId, int64_t thresHold, int32_t exemptCount);
+    void AttachComponent(int32_t componentId);
     void DeleteComponent(int32_t componentId);
     void CompleteComponent(int32_t componentId, bool isVisible);
     CollectResult CalculateResult(int64_t beginTime);
@@ -128,16 +127,6 @@ private:
     bool isFirstTimeOut_{false};
     // 是否启动场景
     bool isLaunch_{false};
-
-    /**
-    * @brief attach 信息, 用来判断当前和上一次差是否超过500ms阈值
-    */
-    struct AttachInfo {
-        int64_t lastAttachTime{0};
-        bool isAllStopDetect{false};
-        int32_t attachCount{0};
-    };
-    AttachInfo attachInfo_;
 };
 
 } // namespace HiviewDFX
