@@ -22,6 +22,9 @@
 
 namespace OHOS {
 namespace HiviewDFX {
+
+constexpr std::size_t MSG_MAX_LENGTH = 2000;
+
 XperfService::XperfService()
 {
     dispatcher = new XperfDispatcher();
@@ -43,16 +46,21 @@ XperfService& XperfService::GetInstance()
 
 void XperfService::DispatchMsg(int32_t domainId, int32_t eventId, const std::string& msg)
 {
-    if (domainId != DomainId::PERFMONITOR) {
-        OHOS::Security::AccessToken::AccessTokenID callerToken = OHOS::IPCSkeleton::GetCallingTokenID();
-        Security::AccessToken::ATokenTypeEnum tokenType = OHOS::Security::AccessToken::AccessTokenKit::GetTokenTypeFlag(
-            callerToken);
-        if (tokenType != OHOS::Security::AccessToken::ATokenTypeEnum::TOKEN_NATIVE) {
-            LOGW("XperfService_DispatchMsg caller is not a SA. domainId:%{public}d, eventId:%{public}d", domainId,
-                eventId);
-            return;
-        }
+    if (msg.size() > MSG_MAX_LENGTH) {
+        LOGW("msg too length, domainId:%{public}d eventId:%{public}d msg_size:%{public}lu", domainId, eventId,
+            msg.size());
+        return;
     }
+    OHOS::Security::AccessToken::AccessTokenID callerToken = OHOS::IPCSkeleton::GetCallingTokenID();
+    Security::AccessToken::ATokenTypeEnum tokenType = OHOS::Security::AccessToken::AccessTokenKit::GetTokenTypeFlag(
+        callerToken);
+    if (tokenType != OHOS::Security::AccessToken::ATokenTypeEnum::TOKEN_NATIVE &&
+        tokenType != OHOS::Security::AccessToken::ATokenTypeEnum::TOKEN_HAP) {
+        LOGW("XperfService_DispatchMsg caller is not a SA or app. domainId:%{public}d, eventId:%{public}d", domainId,
+            eventId);
+        return;
+    }
+
     if (dispatcher == nullptr) {
         LOGE("XperfService dispatcher is nullptr");
         return;

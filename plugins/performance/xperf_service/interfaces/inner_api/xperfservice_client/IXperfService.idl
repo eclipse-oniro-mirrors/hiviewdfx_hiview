@@ -17,5 +17,5 @@ import IEventCallback;
 
 interface OHOS.HiviewDFX.IXperfService {
     [oneway] void NotifyToXperf([in] int domainId, [in] int eventId, [in] String msg);
-    void RegisterEventListener([in] String caller, [in] IEventCallback cb, [in] int[] eventCodes);
+    [oneway] void RegisterEventListener([in] String caller, [in] IEventCallback cb, [in] int[] eventCodes);
 }
