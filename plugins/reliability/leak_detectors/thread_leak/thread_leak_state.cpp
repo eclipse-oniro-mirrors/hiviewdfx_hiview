@@ -366,12 +366,11 @@ ErrCode ThreadLeakReportState::StateProcess(shared_ptr<FaultInfoBase> &faultInfo
     string secondFrame =
         curState==PROC_REPORT_OVERLIMIT_STATE ? "OVER_LIMIT" : LEAK_GRADE_STRING[faultInfo->GetLeakGrade()];
 
-    CreateMetaInfo(threadMonitorInfo, secondFrame);
-
     if (threadMonitorInfo->GetKernelReportFlag()) {
         ReportMemoryLeakWpEvent(faultInfo, threadMonitorInfo, summaryInfo, secondFrame);
         return SUCCESSED;
     }
+    CreateMetaInfo(threadMonitorInfo, secondFrame);
     WriteHiSysEvent(threadMonitorInfo, secondFrame, summaryInfo);
     threadMonitorInfo->RecordReport();
 

@@ -259,10 +259,14 @@ void ThreadLeakDetector::WriteToProcFile(const string &path, int64_t value)
     file.close();
 }
 
-void ThreadLeakDetector::ProcessKernelThreadInfo(pid_t pid, const string &processName,
+void ThreadLeakDetector::ProcessKernelThreadInfo(pid_t pid, string processName,
                                                  int threadNum, int threadSum, uint64_t happenTime)
 {
     HIVIEW_LOGI("Receive KernelThreadEvent: KILL_EXCESSIVE_PROCESS");
+    string pidProcessName = DfrUtil::GetInstance().GetProcessName(pid);
+    if (!pidProcessName.empty()) {
+        processName = pidProcessName;
+    }
     shared_ptr<FaultInfoBase> faultInfo = make_shared<ThreadLeakInfo>(pid, processName);
     auto tlInfo = static_pointer_cast<ThreadLeakInfo>(faultInfo);
     tlInfo->SetThreadNums(static_cast<uint32_t>(threadNum));
