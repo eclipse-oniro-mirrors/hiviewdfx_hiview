@@ -77,7 +77,6 @@ void DetectCollectStrategy::AttachComponent(int32_t componentId)
     XPERF_TRACE_SCOPED("[LoadCompleteMonitor] AttachComponent componentId:%d", componentId);
     auto now = GetCurrentSystimeMs();
     auto it = imageInfoMap_.find(componentId);
-
     if (it == imageInfoMap_.end()) {
         CompleteComponentInfo info;
         info.isVisible = true;
