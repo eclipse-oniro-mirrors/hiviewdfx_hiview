@@ -324,8 +324,8 @@ ImageStatsResult DetectCollectStrategy::CollectImageStats(
         // 单独attach图片也跳过
         if (info.lastImageInfo.sourceType == UNSUPPORTED_SRC_TYPE &&
             info.lastImageInfo.completeTime == 0) {
-                continue;
-            }
+            continue;
+        }
         stats.monitoredNum++;
         if (info.lastImageInfo.completeTime == 0) {
             stats.incompleteNum++;
