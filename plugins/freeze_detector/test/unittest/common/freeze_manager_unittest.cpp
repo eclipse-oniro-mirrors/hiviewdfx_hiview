@@ -355,5 +355,46 @@ HWTEST_F(FreezeManagerTest, ContainPathTraversal_001, TestSize.Level3)
     EXPECT_FALSE(EventFieldValidator::ContainPathTraversal("normal_path"));
     EXPECT_FALSE(EventFieldValidator::ContainPathTraversal(""));
 }
+
+/**
+ * @tc.name: IsValidDumpTarget_001
+ * @tc.desc: targetPid < 0 rejected
+ */
+HWTEST_F(FreezeManagerTest, IsValidDumpTarget_001, TestSize.Level3)
+{
+    EXPECT_FALSE(FreezeManager::IsValidDumpTarget(-1, 20010029));
+    EXPECT_FALSE(FreezeManager::IsValidDumpTarget(-100, 5523));
+}
+
+/**
+ * @tc.name: IsValidDumpTarget_002
+ * @tc.desc: targetPid == 0 allowed (hisysevent events without PID field)
+ */
+HWTEST_F(FreezeManagerTest, IsValidDumpTarget_002, TestSize.Level3)
+{
+    EXPECT_TRUE(FreezeManager::IsValidDumpTarget(0, 20010029));
+    EXPECT_TRUE(FreezeManager::IsValidDumpTarget(0, 5523));
+    EXPECT_TRUE(FreezeManager::IsValidDumpTarget(0, 0));
+}
+
+/**
+ * @tc.name: IsValidDumpTarget_003
+ * @tc.desc: system service writer (uid < MIN_APP_UID) can target any pid
+ */
+HWTEST_F(FreezeManagerTest, IsValidDumpTarget_003, TestSize.Level3)
+{
+    EXPECT_TRUE(FreezeManager::IsValidDumpTarget(100, 5523));
+    EXPECT_TRUE(FreezeManager::IsValidDumpTarget(5000, 1201));
+    EXPECT_TRUE(FreezeManager::IsValidDumpTarget(9999, 0));
+}
+
+/**
+ * @tc.name: IsValidDumpTarget_004
+ * @tc.desc: app writer targeting nonexistent pid rejected (GetUidByPid returns -1)
+ */
+HWTEST_F(FreezeManagerTest, IsValidDumpTarget_004, TestSize.Level3)
+{
+    EXPECT_FALSE(FreezeManager::IsValidDumpTarget(999999, 20010029));
+}
 }
 }

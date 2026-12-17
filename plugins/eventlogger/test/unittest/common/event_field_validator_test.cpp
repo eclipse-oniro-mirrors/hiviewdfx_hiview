@@ -217,40 +217,43 @@ HWTEST_F(EventFieldValidatorTest, EventFieldValidatorTest009, TestSize.Level1)
 
 /**
  * @tc.name: EventFieldValidatorTest010
- * @tc.desc: BINDER_INFO path must be under freeze root with _binder suffix;
- *           HICOLLIE_BINDER_INFO dropped for untrusted
+ * @tc.desc: BINDER_INFO from untrusted sender is rejected entirely;
+ *           HICOLLIE_BINDER_INFO dropped for untrusted; trusted sender keeps both
  * @tc.type: FUNC
  */
 HWTEST_F(EventFieldValidatorTest, EventFieldValidatorTest010, TestSize.Level1)
 {
-    // path validation only triggers when FileExists returns true; use paths
-    // that do not exist on any system so BINDER_INFO is kept as-is
+    // untrusted sender with any BINDER_INFO is rejected
     auto badPath = BuildEvent("TB6S_BI1", APP_PID, APP_UID,
         "\"BINDER_INFO\":\"/nonexist_test/passwd,1 2 3,4\",\"HICOLLIE_BINDER_INFO\":\"PROCESS_NAME:x\"");
     ASSERT_TRUE(badPath != nullptr);
-    EXPECT_TRUE(EventFieldValidator::ValidateEvent(badPath));
-    EXPECT_FALSE(badPath->GetEventValue("BINDER_INFO").empty());
+    EXPECT_FALSE(EventFieldValidator::ValidateEvent(badPath));
 
     auto badSuffix = BuildEvent("TB6S_BI2", APP_PID, APP_UID,
         "\"BINDER_INFO\":\"/nonexist_test/freeze/TB6S_bad,1 2 3,4\"");
     ASSERT_TRUE(badSuffix != nullptr);
-    EXPECT_TRUE(EventFieldValidator::ValidateEvent(badSuffix));
-    EXPECT_FALSE(badSuffix->GetEventValue("BINDER_INFO").empty());
+    EXPECT_FALSE(EventFieldValidator::ValidateEvent(badSuffix));
 
     auto traversal = BuildEvent("TB6S_BI3", APP_PID, APP_UID,
         "\"BINDER_INFO\":\"/nonexist_test/freeze/../../nonexist_binder,1 2 3,4\"");
     ASSERT_TRUE(traversal != nullptr);
-    EXPECT_TRUE(EventFieldValidator::ValidateEvent(traversal));
-    EXPECT_FALSE(traversal->GetEventValue("BINDER_INFO").empty());
+    EXPECT_FALSE(EventFieldValidator::ValidateEvent(traversal));
 
     auto validBinder = BuildEvent("TB6S_BI4", APP_PID, APP_UID,
         "\"BINDER_INFO\":\"/nonexist_test/freeze/TB6S_binder,1 2 3,4\","
         "\"HICOLLIE_BINDER_INFO\":\"x\"");
     ASSERT_TRUE(validBinder != nullptr);
-    EXPECT_TRUE(EventFieldValidator::ValidateEvent(validBinder));
-    EXPECT_FALSE(validBinder->GetEventValue("BINDER_INFO").empty());
-    EXPECT_TRUE(validBinder->GetEventValue("HICOLLIE_BINDER_INFO").empty());
+    EXPECT_FALSE(EventFieldValidator::ValidateEvent(validBinder));
 
+    // untrusted sender with only HICOLLIE_BINDER_INFO (no BINDER_INFO) passes,
+    // but HICOLLIE_BINDER_INFO is stripped
+    auto hicollieOnly = BuildEvent("TB6S_BI4b", APP_PID, APP_UID,
+        "\"HICOLLIE_BINDER_INFO\":\"PROCESS_NAME:x\"");
+    ASSERT_TRUE(hicollieOnly != nullptr);
+    EXPECT_TRUE(EventFieldValidator::ValidateEvent(hicollieOnly));
+    EXPECT_TRUE(hicollieOnly->GetEventValue("HICOLLIE_BINDER_INFO").empty());
+
+    // trusted sender keeps BINDER_INFO and HICOLLIE_BINDER_INFO
     auto trustedBinder = BuildEvent("TB6S_BI5", 100, SERVICE_UID,
         "\"BINDER_INFO\":\"/nonexist_test/freeze/TB6S_binder,1 2 3,4\","
         "\"HICOLLIE_BINDER_INFO\":\"x\"");
@@ -265,10 +268,10 @@ HWTEST_F(EventFieldValidatorTest, EventFieldValidatorTest010, TestSize.Level1)
     EXPECT_TRUE(EventFieldValidator::ValidateEvent(trustedBad));
     EXPECT_FALSE(trustedBad->GetEventValue("BINDER_INFO").empty());
 
+    // untrusted sender with plain (non-path) BINDER_INFO is also rejected
     auto plainBinder = BuildEvent("TB6S_BI7", APP_PID, APP_UID, "\"BINDER_INFO\":\"12 34,56\"");
     ASSERT_TRUE(plainBinder != nullptr);
-    EXPECT_TRUE(EventFieldValidator::ValidateEvent(plainBinder));
-    EXPECT_FALSE(plainBinder->GetEventValue("BINDER_INFO").empty());
+    EXPECT_FALSE(EventFieldValidator::ValidateEvent(plainBinder));
 }
 
 /**
@@ -640,4 +643,100 @@ HWTEST_F(EventFieldValidatorTest, CheckIdentityFields_010, TestSize.Level3)
     ASSERT_NE(sysEvent, nullptr);
     sysEvent->SetEventValue("UID", "99999");
     EXPECT_FALSE(EventFieldValidator::CheckIdentityFields(sysEvent));
+}
+
+/**
+ * @tc.name: CheckThreadBlockEventsPid_001
+ * @tc.desc: BUSSINESS_THREAD_BLOCK_6S from non-foundation sender with matching PID passes
+ */
+HWTEST_F(EventFieldValidatorTest, CheckThreadBlockEventsPid_001, TestSize.Level3)
+{
+    auto event = BuildEvent("AAFWK", "BUSSINESS_THREAD_BLOCK_6S", APP_PID, APP_UID,
+        "\"PID\":3328,\"UID\":20010029");
+    ASSERT_TRUE(event != nullptr);
+    EXPECT_TRUE(EventFieldValidator::ValidateEvent(event));
+}
+
+/**
+ * @tc.name: CheckThreadBlockEventsPid_002
+ * @tc.desc: BUSSINESS_THREAD_BLOCK_6S from non-foundation sender with PID=0 rejected
+ */
+HWTEST_F(EventFieldValidatorTest, CheckThreadBlockEventsPid_002, TestSize.Level3)
+{
+    auto event = BuildEvent("AAFWK", "BUSSINESS_THREAD_BLOCK_6S", APP_PID, APP_UID,
+        "\"UID\":20010029");
+    ASSERT_TRUE(event != nullptr);
+    EXPECT_FALSE(EventFieldValidator::ValidateEvent(event));
+}
+
+/**
+ * @tc.name: CheckThreadBlockEventsPid_003
+ * @tc.desc: BUSSINESS_THREAD_BLOCK_6S from non-foundation sender with mismatched PID rejected
+ */
+HWTEST_F(EventFieldValidatorTest, CheckThreadBlockEventsPid_003, TestSize.Level3)
+{
+    auto event = BuildEvent("AAFWK", "BUSSINESS_THREAD_BLOCK_6S", APP_PID, APP_UID,
+        "\"PID\":9999,\"UID\":20010029");
+    ASSERT_TRUE(event != nullptr);
+    EXPECT_FALSE(EventFieldValidator::ValidateEvent(event));
+}
+
+/**
+ * @tc.name: CheckThreadBlockEventsPid_004
+ * @tc.desc: BUSSINESS_THREAD_BLOCK_3S from non-foundation sender with PID=0 rejected
+ */
+HWTEST_F(EventFieldValidatorTest, CheckThreadBlockEventsPid_004, TestSize.Level3)
+{
+    auto event = BuildEvent("AAFWK", "BUSSINESS_THREAD_BLOCK_3S", APP_PID, APP_UID,
+        "\"UID\":20010029");
+    ASSERT_TRUE(event != nullptr);
+    EXPECT_FALSE(EventFieldValidator::ValidateEvent(event));
+}
+
+/**
+ * @tc.name: CheckThreadBlockEventsPid_005
+ * @tc.desc: BUSINESS_INPUT_BLOCK from non-foundation sender with PID=0 rejected
+ */
+HWTEST_F(EventFieldValidatorTest, CheckThreadBlockEventsPid_005, TestSize.Level3)
+{
+    auto event = BuildEvent("AAFWK", "BUSINESS_INPUT_BLOCK", APP_PID, APP_UID,
+        "\"UID\":20010029");
+    ASSERT_TRUE(event != nullptr);
+    EXPECT_FALSE(EventFieldValidator::ValidateEvent(event));
+}
+
+/**
+ * @tc.name: CheckThreadBlockEventsPid_006
+ * @tc.desc: BUSSINESS_THREAD_BLOCK_3S from non-foundation sender with matching PID passes
+ */
+HWTEST_F(EventFieldValidatorTest, CheckThreadBlockEventsPid_006, TestSize.Level3)
+{
+    auto event = BuildEvent("AAFWK", "BUSSINESS_THREAD_BLOCK_3S", APP_PID, APP_UID,
+        "\"PID\":3328,\"UID\":20010029");
+    ASSERT_TRUE(event != nullptr);
+    EXPECT_TRUE(EventFieldValidator::ValidateEvent(event));
+}
+
+/**
+ * @tc.name: CheckThreadBlockEventsPid_007
+ * @tc.desc: BUSINESS_INPUT_BLOCK from non-foundation sender with matching PID passes
+ */
+HWTEST_F(EventFieldValidatorTest, CheckThreadBlockEventsPid_007, TestSize.Level3)
+{
+    auto event = BuildEvent("AAFWK", "BUSINESS_INPUT_BLOCK", APP_PID, APP_UID,
+        "\"PID\":3328,\"UID\":20010029");
+    ASSERT_TRUE(event != nullptr);
+    EXPECT_TRUE(EventFieldValidator::ValidateEvent(event));
+}
+
+/**
+ * @tc.name: CheckThreadBlockEventsPid_008
+ * @tc.desc: non-thread-block event from untrusted sender with PID=0 still passes CheckThreadBlockEventsPid
+ */
+HWTEST_F(EventFieldValidatorTest, CheckThreadBlockEventsPid_008, TestSize.Level3)
+{
+    auto event = BuildEvent("AAFWK", "FREEZE_HALF_HIVIEW_LOG", APP_PID, APP_UID,
+        "\"UID\":20010029");
+    ASSERT_TRUE(event != nullptr);
+    EXPECT_TRUE(EventFieldValidator::CheckThreadBlockEventsPid(event));
 }

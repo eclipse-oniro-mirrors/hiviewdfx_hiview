@@ -155,12 +155,24 @@ bool EventLogger::IsInterestedPipelineEvent(std::shared_ptr<Event> event)
 long EventLogger::GetEventPid(std::shared_ptr<SysEvent> &sysEvent)
 {
     long pid = sysEvent->GetEventIntValue("PID");
-    if (pid <= 0) {
-        std::string name = sysEvent->GetEventValue("PACKAGE_NAME");
-        pid = CommonUtils::GetPidByProcessName(name);
-        pid = (pid > 0) ? pid : sysEvent->GetPid();
-        sysEvent->SetEventValue("PID", pid);
+    if (pid > 0) {
+        return pid;
     }
+    std::string name = sysEvent->GetEventValue("PACKAGE_NAME");
+    pid = CommonUtils::GetPidByProcessName(name);
+    int32_t senderUid = sysEvent->GetUid();
+    if (pid > 0 && senderUid >= FreezeManager::MIN_APP_UID) {
+        int32_t resolvedUid = CommonUtils::GetUidByPid(static_cast<int32_t>(pid));
+        if (resolvedUid >= 0 && resolvedUid != senderUid) {
+            HIVIEW_LOGW("PACKAGE_NAME resolved pid:%{public}ld uid:%{public}d != sender uid:%{public}d",
+                pid, resolvedUid, senderUid);
+            pid = sysEvent->GetPid();
+        }
+    }
+    if (pid <= 0) {
+        pid = sysEvent->GetPid();
+    }
+    sysEvent->SetEventValue("PID", pid);
     return pid;
 }
 
