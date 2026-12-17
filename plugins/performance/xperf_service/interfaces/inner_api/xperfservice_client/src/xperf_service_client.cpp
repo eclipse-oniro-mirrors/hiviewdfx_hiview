@@ -108,21 +108,34 @@ void XperfServiceClient::NotifyToXperf(int32_t domainId, int32_t eventId, const 
     if (data.find("#HAPPEN_TIME:") == std::string::npos) {
         data.append("#HAPPEN_TIME:").append(std::to_string(GetCurrentSystimeMs()));
     }
-    std::lock_guard<std::mutex> lock(mutex);
-    if (!CheckClientValid()) {
-        return;
+    sptr<IXperfService> service = nullptr;
+    {
+        std::lock_guard<std::mutex> lock(mutex);
+        if (!CheckClientValid()) {
+            return;
+        }
+        service = client;
     }
-    client->NotifyToXperf(domainId, eventId, data);
+    if (service) {
+        service->NotifyToXperf(domainId, eventId, msg);
+    }
 }
 
 int32_t XperfServiceClient::RegisterEventListener(const std::string& caller, const sptr<IEventCallback>& cb,
     const std::vector<int>& eventCodes)
 {
-    std::lock_guard<std::mutex> lock(mutex);
-    if (!CheckClientValid()) {
+    sptr<IXperfService> service = nullptr;
+    {
+        std::lock_guard<std::mutex> lock(mutex);
+        if (!CheckClientValid()) {
+            return XPERF_SERVICE_ERR;
+        }
+        service = client;
+    }
+    if (service == nullptr) {
         return XPERF_SERVICE_ERR;
     }
-    return client->RegisterEventListener(caller, cb, eventCodes);
+    return service->RegisterEventListener(caller, cb, eventCodes);
 }
 
 } // namespace HiviewDFX
