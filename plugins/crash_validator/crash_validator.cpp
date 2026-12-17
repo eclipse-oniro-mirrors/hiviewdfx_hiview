@@ -195,6 +195,42 @@ static bool IsNormalExitEvent(std::shared_ptr<SysEvent> sysEvent)
     return true;
 }
 
+/* local crash reports are only sent by processdump or faultloggerd itself, and the module
+ * may be the full path form read from /proc/self/cmdline, so match by base name */
+static bool IsValidLocalReportModule(const std::string& module)
+{
+    constexpr const char* const processdumpName = "processdump";
+    constexpr const char* const faultloggerdName = "faultloggerd";
+    auto lastSlashPos = module.find_last_of('/');
+    std::string baseName = (lastSlashPos == std::string::npos) ? module : module.substr(lastSlashPos + 1);
+    return (baseName.compare(processdumpName) == 0) || (baseName.compare(faultloggerdName) == 0);
+}
+
+/* convert the local crash report to faultlog info and report it to faultlogger */
+bool CrashValidator::AddLocalCrashReport(std::shared_ptr<SysEvent> sysEvent)
+{
+    FaultLogInfoInner info;
+    info.time = sysEvent->GetEventUintValue("HAPPEN_TIME");
+    info.id = static_cast<uint32_t>(sysEvent->GetUid());
+    info.pid = sysEvent->GetPid();
+    info.faultLogType = CPP_CRASH;
+    info.module = StringUtil::UnescapeJsonStringValue(sysEvent->GetEventValue("PROCESS_NAME"));
+    if (!IsValidLocalReportModule(info.module)) {
+        HIVIEW_LOGW("reject invalid local crash report, reporter uid = %{public}d, pid = %{public}d",
+            sysEvent->GetUid(), sysEvent->GetPid());
+        return false;
+    }
+    auto msg = StringUtil::UnescapeJsonStringValue(sysEvent->GetEventValue("ERROR_MSG"));
+    auto pos = msg.find_first_of("\n");
+    if (pos < msg.size() - 1) {
+        info.reason = msg.substr(0, pos);
+        msg = msg.substr(pos + 1);
+    }
+    info.summary = msg;
+    AddFaultLog(info);
+    return true;  // report local crash to hiview through it, do not validate CRASH_DUMP_LOCAL_REPORT
+}
+
 bool CrashValidator::OnEvent(std::shared_ptr<Event>& event)
 {
     if (!hasLoaded_ || event == nullptr) {
@@ -217,21 +253,7 @@ bool CrashValidator::OnEvent(std::shared_ptr<Event>& event)
     int32_t pid = sysEvent->GetEventIntValue("PID");
     if (sysEvent->eventName_ == "CPP_CRASH_EXCEPTION" &&
         sysEvent->GetEventIntValue("ERROR_CODE") == CRASH_DUMP_LOCAL_REPORT) {
-        FaultLogInfoInner info;
-        info.time = sysEvent->GetEventUintValue("HAPPEN_TIME");
-        info.id = static_cast<uint32_t>(sysEvent->GetUid());
-        info.pid = sysEvent->GetPid();
-        info.faultLogType = CPP_CRASH;
-        info.module = StringUtil::UnescapeJsonStringValue(sysEvent->GetEventValue("PROCESS_NAME"));
-        auto msg = StringUtil::UnescapeJsonStringValue(sysEvent->GetEventValue("ERROR_MSG"));
-        auto pos = msg.find_first_of("\n");
-        if (pos < msg.size() - 1) {
-            info.reason = msg.substr(0, pos);
-            msg = msg.substr(pos + 1);
-        }
-        info.summary = msg;
-        AddFaultLog(info);
-        return true;  // report local crash to hiview through it, do not validate CRASH_DUMP_LOCAL_REPORT
+        return AddLocalCrashReport(sysEvent);
     }
     if (sysEvent->GetEventIntValue("UID") < MIN_APP_UID) {
         return true;
