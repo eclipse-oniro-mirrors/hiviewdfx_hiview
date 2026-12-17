@@ -69,24 +69,6 @@ void ShareAppEvent(const UCollectClient::AppCaller &appCaller, const std::string
     EventPublish::GetInstance().PushEvent(appCaller.uid, UCollectUtil::MAIN_THREAD_JANK,
         HiSysEvent::EventType::FAULT, param);
 }
-
-void ReportMainThreadJankForTrace(const UCollectClient::AppCaller &appCaller, int32_t dumpCode,
-    const std::string& externalLog)
-{
-    HiSysEventParam params[] = {
-        BUILD_PARAM(PARAM_BUNDLE_NAME_LITERAL, HISYSEVENT_STRING, s, PARAM_STR(appCaller.bundleName)),
-        BUILD_PARAM(PARAM_BUNDLE_VERSION_LITERAL, HISYSEVENT_STRING, s, PARAM_STR(appCaller.bundleVersion)),
-        BUILD_PARAM(PARAM_BEGIN_TIME_LITERAL, HISYSEVENT_INT64, i64, appCaller.beginTime),
-        BUILD_PARAM(PARAM_END_TIME_LITERAL, HISYSEVENT_INT64, i64, appCaller.endTime),
-        BUILD_PARAM(PARAM_THREAD_NAME_LITERAL, HISYSEVENT_STRING, s, PARAM_STR(appCaller.threadName)),
-        BUILD_PARAM(PARAM_FOREGROUND_LITERAL, HISYSEVENT_INT32, i32, appCaller.foreground),
-        BUILD_PARAM(TRACE_DUMP_CODE_LITERAL, HISYSEVENT_INT32, i32, dumpCode),
-        BUILD_PARAM(PARAM_EXTERNAL_LOG_LITERAL, HISYSEVENT_STRING, s, PARAM_STR(externalLog)),
-        BUILD_PARAM(PARAM_JANK_LEVEL_LITERAL, HISYSEVENT_INT32, i32, 1), // 1: over 450ms
-    };
-    (void)OH_HiSysEvent_Write(HiSysEvent::Domain::FRAMEWORK, UCollectUtil::MAIN_THREAD_JANK, HISYSEVENT_FAULT,
-        params, sizeof(params) / sizeof(HiSysEventParam));
-}
 }
 
 HiviewService::HiviewService()
@@ -370,7 +352,6 @@ CollectResult<int32_t> HiviewService::InnerResponseDumpAppTrace(const UCollectCl
     auto ret = UCollectUtil::TraceCollector::Create()->DumpAppTrace(appCaller);
     if (ret.retCode == UcError::SUCCESS) {
         ShareAppEvent(appCaller, ret.data);
-        ReportMainThreadJankForTrace(appCaller, ret.retCode, ret.data);
     }
     return {ret.retCode};
 }
