@@ -174,8 +174,11 @@ int FreezeManager::GetFreezeLogFd(int32_t freezeLogType, const std::string& file
 
 bool FreezeManager::IsValidDumpTarget(int32_t targetPid, int32_t writerUid)
 {
-    if (targetPid <= 0) {
+    if (targetPid < 0) {
         return false;
+    }
+    if (targetPid == 0) {
+        return true;
     }
     if (writerUid >= 0 && writerUid < MIN_APP_UID) {
         return true;

@@ -34,14 +34,15 @@ public:
 private:
     static bool ValidateUntrustedEvent(const std::shared_ptr<SysEvent>& event);
     static bool CheckIdentityFields(const std::shared_ptr<SysEvent>& event);
+    static bool CheckThreadBlockEventsPid(const std::shared_ptr<SysEvent>& event);
     static bool CheckNumericFields(const std::shared_ptr<SysEvent>& event);
     static bool CheckNameFields(const std::shared_ptr<SysEvent>& event);
     static bool CheckPathFields(const std::shared_ptr<SysEvent>& event);
     static bool CheckContentFields(const std::shared_ptr<SysEvent>& event);
     static bool CheckStackAndBinderPaths(const std::shared_ptr<SysEvent>& event);
-    // binder info from untrusted senders is never trusted: drop the externally
-    // supplied BINDER_INFO/HICOLLIE_BINDER_INFO fields; peer binder context for
-    // such events is collected by hiview itself (BinderCatcher reads
+    // binder info from untrusted senders is never trusted: reject the event
+    // if BINDER_INFO is present; drop HICOLLIE_BINDER_INFO field. Peer binder
+    // context for such events is collected by hiview itself (BinderCatcher reads
     // /proc/transaction_proc) instead of being taken from the event
     static bool StripUntrustedBinderInfo(const std::shared_ptr<SysEvent>& event);
     static bool IsSafeName(const std::string& value);

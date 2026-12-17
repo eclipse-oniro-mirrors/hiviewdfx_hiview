@@ -1563,6 +1563,98 @@ HWTEST_F(EventLoggerTest, EventLoggerTest_GetEventPid_002, TestSize.Level3)
 }
 
 /**
+ * @tc.name: EventLoggerTest_GetEventPid_003
+ * @tc.desc: GetEventPid with app UID and unresolved PACKAGE_NAME falls back to sender pid
+ * @tc.type: FUNC
+ */
+HWTEST_F(EventLoggerTest, EventLoggerTest_GetEventPid_003, TestSize.Level3)
+{
+    auto eventLogger = std::make_shared<EventLogger>();
+    auto jsonStr = R"~({"domain_":"AAFWK","pid_":5000,"uid_":20010029})~";
+    std::string testName = "EventLoggerTest_GetEventPid_003";
+    std::shared_ptr<SysEvent> event = std::make_shared<SysEvent>(testName, nullptr, jsonStr);
+    event->SetEventValue("PID", 0);
+    event->SetEventValue("PACKAGE_NAME", "nonexistent_spoofed_process_xyz");
+    event->eventName_ = testName;
+    EXPECT_EQ(eventLogger->GetEventPid(event), 5000);
+}
+
+/**
+ * @tc.name: EventLoggerTest_GetEventPid_004
+ * @tc.desc: GetEventPid with app UID spoofing foundation PACKAGE_NAME falls back to sender pid
+ * @tc.type: FUNC
+ */
+HWTEST_F(EventLoggerTest, EventLoggerTest_GetEventPid_004, TestSize.Level3)
+{
+    auto eventLogger = std::make_shared<EventLogger>();
+    auto jsonStr = R"~({"domain_":"AAFWK","pid_":5000,"uid_":20010029})~";
+    std::string testName = "EventLoggerTest_GetEventPid_004";
+    std::shared_ptr<SysEvent> event = std::make_shared<SysEvent>(testName, nullptr, jsonStr);
+    event->SetEventValue("PID", 0);
+    event->SetEventValue("PACKAGE_NAME", "foundation");
+    event->eventName_ = testName;
+    long resolvedPid = eventLogger->GetEventPid(event);
+    EXPECT_EQ(resolvedPid, 5000);
+}
+
+/**
+ * @tc.name: EventLoggerTest_IsDumpTargetPermitted_001
+ * @tc.desc: system service writer always permitted
+ * @tc.type: FUNC
+ */
+HWTEST_F(EventLoggerTest, EventLoggerTest_IsDumpTargetPermitted_001, TestSize.Level3)
+{
+    auto eventLogger = std::make_shared<EventLogger>();
+    auto jsonStr = R"~({"domain_":"RELIABILITY","pid_":100,"uid_":5523})~";
+    auto event = std::make_shared<SysEvent>("test", nullptr, jsonStr);
+    event->SetEventValue("PID", 9999);
+    EXPECT_TRUE(eventLogger->IsDumpTargetPermitted(event));
+}
+
+/**
+ * @tc.name: EventLoggerTest_IsDumpTargetPermitted_002
+ * @tc.desc: app writer with PID=0 (no PID field) permitted
+ * @tc.type: FUNC
+ */
+HWTEST_F(EventLoggerTest, EventLoggerTest_IsDumpTargetPermitted_002, TestSize.Level3)
+{
+    auto eventLogger = std::make_shared<EventLogger>();
+    auto jsonStr = R"~({"domain_":"AAFWK","pid_":5000,"uid_":20010029})~";
+    auto event = std::make_shared<SysEvent>("test", nullptr, jsonStr);
+    event->SetEventValue("PID", 0);
+    EXPECT_TRUE(eventLogger->IsDumpTargetPermitted(event));
+}
+
+/**
+ * @tc.name: EventLoggerTest_IsDumpTargetPermitted_003
+ * @tc.desc: app writer targeting nonexistent pid rejected
+ * @tc.type: FUNC
+ */
+HWTEST_F(EventLoggerTest, EventLoggerTest_IsDumpTargetPermitted_003, TestSize.Level3)
+{
+    auto eventLogger = std::make_shared<EventLogger>();
+    auto jsonStr = R"~({"domain_":"AAFWK","pid_":5000,"uid_":20010029})~";
+    auto event = std::make_shared<SysEvent>("test", nullptr, jsonStr);
+    event->SetEventValue("PID", 999999);
+    EXPECT_FALSE(eventLogger->IsDumpTargetPermitted(event));
+}
+
+/**
+ * @tc.name: EventLoggerTest_IsDumpTargetPermitted_004
+ * @tc.desc: app writer with PID=0 and REMOTE_PID=0 permitted
+ * @tc.type: FUNC
+ */
+HWTEST_F(EventLoggerTest, EventLoggerTest_IsDumpTargetPermitted_004, TestSize.Level3)
+{
+    auto eventLogger = std::make_shared<EventLogger>();
+    auto jsonStr = R"~({"domain_":"AAFWK","pid_":5000,"uid_":20010029})~";
+    auto event = std::make_shared<SysEvent>("test", nullptr, jsonStr);
+    event->SetEventValue("PID", 0);
+    event->SetEventValue("REMOTE_PID", 0);
+    EXPECT_TRUE(eventLogger->IsDumpTargetPermitted(event));
+}
+
+/**
  * @tc.name: EventLoggerTest_SetEventTerminalBinder_001
  * @tc.desc: EventLoggerTest
  * @tc.type: FUNC

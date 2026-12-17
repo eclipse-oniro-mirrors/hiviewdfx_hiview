@@ -308,6 +308,27 @@ bool EventFieldValidator::CheckIdentityFields(const std::shared_ptr<SysEvent>& e
     return true;
 }
 
+bool EventFieldValidator::CheckThreadBlockEventsPid(const std::shared_ptr<SysEvent>& event)
+{
+    static const std::set<std::string> threadBlockEvents = {
+        "BUSSINESS_THREAD_BLOCK_6S", "BUSSINESS_THREAD_BLOCK_3S", "BUSINESS_INPUT_BLOCK"
+    };
+    if (threadBlockEvents.count(event->eventName_) == 0) {
+        return true;
+    }
+    if (event->GetUid() == FOUNDATION_UID) {
+        return true;
+    }
+    int32_t senderPid = event->GetPid();
+    int64_t bodyPid = event->GetEventIntValue("PID");
+    if (bodyPid <= 0 || bodyPid != static_cast<int64_t>(senderPid)) {
+        HIVIEW_LOGW("event:%{public}s from non-foundation sender: PID must match sender pid",
+            event->eventName_.c_str());
+        return false;
+    }
+    return true;
+}
+
 bool EventFieldValidator::CheckNumericFields(const std::shared_ptr<SysEvent>& event)
 {
     for (const auto& field : GetNumericFields()) {
@@ -391,6 +412,11 @@ bool EventFieldValidator::CheckContentFields(const std::shared_ptr<SysEvent>& ev
 
 bool EventFieldValidator::StripUntrustedBinderInfo(const std::shared_ptr<SysEvent>& event)
 {
+    if (!event->GetEventValue("BINDER_INFO").empty()) {
+        HIVIEW_LOGW("event:%{public}s from untrusted sender: BINDER_INFO present, rejecting event",
+            event->eventName_.c_str());
+        return false;
+    }
     if (!event->GetEventValue("HICOLLIE_BINDER_INFO").empty()) {
         event->SetEventValue("HICOLLIE_BINDER_INFO", "");
         HIVIEW_LOGI("event:%{public}s from untrusted sender: HICOLLIE_BINDER_INFO dropped",
@@ -401,7 +427,8 @@ bool EventFieldValidator::StripUntrustedBinderInfo(const std::shared_ptr<SysEven
 
 bool EventFieldValidator::ValidateUntrustedEvent(const std::shared_ptr<SysEvent>& event)
 {
-    if (!CheckIdentityFields(event) || !CheckNumericFields(event) || !CheckNameFields(event) ||
+    if (!CheckIdentityFields(event) || !CheckThreadBlockEventsPid(event) ||
+        !CheckNumericFields(event) || !CheckNameFields(event) ||
         !CheckPathFields(event) || !CheckContentFields(event)) {
         return false;
     }
