@@ -48,7 +48,7 @@ void XperfService::DispatchMsg(int32_t domainId, int32_t eventId, const std::str
 {
     if (msg.size() > MSG_MAX_LENGTH) {
         LOGW("msg too length, domainId:%{public}d eventId:%{public}d msg_size:%{public}lu", domainId, eventId,
-            msg.size());
+            static_cast<unsigned long>(msg.size()));
         return;
     }
     OHOS::Security::AccessToken::AccessTokenID callerToken = OHOS::IPCSkeleton::GetCallingTokenID();
