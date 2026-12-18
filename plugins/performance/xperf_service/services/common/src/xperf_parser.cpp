@@ -48,55 +48,55 @@ bool ExtractSubTag(const std::string& msg, std::string &value, const char* preTa
 void ExtractStrToLong(const std::string &msg, int64_t &result, const char* preTag, int64_t defaultValue)
 {
     std::string value;
-    if (ExtractSubTag(msg, value, preTag)) {
-        long n = 0;
-        auto [ptr, ec] = std::from_chars(value.data(), value.data() + value.size(), n);
-        if (ec == std::errc{}) {
-            result = n;
-        } else {
-            LOGD("ExtractStrToLong error, preTag:%{public}s", preTag);
-            result = defaultValue;
-        }
-    } else {
+    if (!ExtractSubTag(msg, value, preTag)) {
         LOGD("ExtractStrToLong error, preTag:%{public}s", preTag);
         result = defaultValue;
+        return;
     }
+    long n = 0;
+    auto [ptr, ec] = std::from_chars(value.data(), value.data() + value.size(), n);
+    if (ec != std::errc{}) {
+        LOGD("ExtractStrToLong error, preTag:%{public}s", preTag);
+        result = defaultValue;
+        return;   
+    }
+    result = n;
 }
 
 void ExtractStrToInt(const std::string &msg, int32_t &result, const char* preTag, int32_t defaultValue)
 {
     std::string value;
-    if (ExtractSubTag(msg, value, preTag)) {
-        int n = 0;
-        auto [ptr, ec] = std::from_chars(value.data(), value.data() + value.size(), n);
-        if (ec == std::errc{}) {
-            result = n;
-        } else {
-            LOGD("ExtractStrToInt error, preTag:%{public}s", preTag);
-            result = defaultValue;
-        }
-    } else {
+    if (!ExtractSubTag(msg, value, preTag)) {
         LOGD("ExtractStrToInt error, preTag:%{public}s", preTag);
         result = defaultValue;
+        return;
     }
+    int n = 0;
+    auto [ptr, ec] = std::from_chars(value.data(), value.data() + value.size(), n);
+    if (ec != std::errc{}) {
+        LOGD("ExtractStrToInt error, preTag:%{public}s", preTag);
+        result = defaultValue;
+        return;   
+    }
+    result = n;
 }
 
 void ExtractStrToInt16(const std::string& msg, int16_t& result, const char* preTag, int16_t defaultValue)
 {
     std::string value;
-    if (ExtractSubTag(msg, value, preTag)) {
-        int16_t n = 0;
-        auto [ptr, ec] = std::from_chars(value.data(), value.data() + value.size(), n);
-        if (ec == std::errc{}) {
-            result = n;
-        } else {
-            LOGD("ExtractStrToInt16 error, preTag:%{public}s", preTag);
-            result = defaultValue;
-        }
-    } else {
+    if (!ExtractSubTag(msg, value, preTag)) {
         LOGD("ExtractStrToInt16 error, preTag:%{public}s", preTag);
         result = defaultValue;
+        return;
     }
+    int16_t n = 0;
+    auto [ptr, ec] = std::from_chars(value.data(), value.data() + value.size(), n);
+    if (ec != std::errc{}) {
+        LOGD("ExtractStrToInt16 error, preTag:%{public}s", preTag);
+        result = defaultValue;
+        return;
+    }
+    result = n;
 }
 
 void ExtractStrToStr(const std::string &msg, std::string &result, const char* preTag, const std::string& defaultValue)
