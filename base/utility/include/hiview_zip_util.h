@@ -19,6 +19,7 @@
 #include <contrib/minizip/unzip.h>
 #include <contrib/minizip/zip.h>
 #include <string>
+#include <unordered_set>
 
 namespace OHOS {
 namespace HiviewDFX {
@@ -38,9 +39,11 @@ public:
 private:
     std::string GetDstFilePath(const std::string& srcFile, ZipFileLevel zipFileLevel);
     FILE* GetFileHandle(const std::string& file, std::string& realPath);
+    void AddParentDirEntriesInZip(const std::string& srcFileName, const std::string& srcFile);
 
 private:
     zipFile zipFile_ { nullptr };
+    std::unordered_set<std::string> addedDirEntries_;
 };
 
 class HiviewUnzipUnit {

@@ -15,6 +15,9 @@
 
 #include "hiview_zip_util.h"
 
+#include <ctime>
+#include <sys/stat.h>
+
 #include "file_util.h"
 #include "hiview_logger.h"
 
@@ -30,6 +33,30 @@ constexpr int32_t ERROR_GET_HANDLE = 1001;
 constexpr int32_t ERROR_INVALID_FILE = 1003;
 constexpr int32_t ERROR_OPEN_NEW_FILE = 1004;
 constexpr int32_t ERROR_CREATE_ZIP = 1005;
+constexpr int TM_YEAR_BASE = 1900; // tm_year of struct tm is years since 1900
+constexpr int UNIX_MODE_BITS = 16; // unix st_mode is stored in the high 16 bits of external attributes
+constexpr uLong DOS_DIR_FLAG = 0x10; // dos directory attribute bit of external attributes
+constexpr uLong DEFAULT_DIR_MODE = S_IFDIR | 0755; // drwxr-xr-x
+
+void GetPathLastModifyTime(const std::string& path, tm_zip& tmzDate)
+{
+    time_t modifyTime = time(nullptr); // use current time as the default modify time
+    struct stat fileStat { 0 };
+    if (stat(path.c_str(), &fileStat) == 0) {
+        modifyTime = fileStat.st_mtime;
+    }
+    struct tm fileTm {};
+    if (localtime_r(&modifyTime, &fileTm) == nullptr) {
+        HIVIEW_LOGW("convert path modify time failed, errno: %{public}d", errno);
+        return;
+    }
+    tmzDate.tm_sec = fileTm.tm_sec;
+    tmzDate.tm_min = fileTm.tm_min;
+    tmzDate.tm_hour = fileTm.tm_hour;
+    tmzDate.tm_mday = fileTm.tm_mday;
+    tmzDate.tm_mon = fileTm.tm_mon;
+    tmzDate.tm_year = fileTm.tm_year + TM_YEAR_BASE;
+}
 }
 
 HiviewZipUnit::HiviewZipUnit(const std::string& zipPath, int32_t zipMode)
@@ -64,8 +91,11 @@ int32_t HiviewZipUnit::AddFileInZip(const std::string& srcFile, ZipFileLevel zip
         (void)fclose(srcFp);
         return ERROR_INVALID_FILE;
     }
+    AddParentDirEntriesInZip(srcFileName, realPath);
+    zip_fileinfo zipInfo = {};
+    GetPathLastModifyTime(realPath, zipInfo.tmz_date);
     if (zipOpenNewFileInZip(zipFile_, srcFileName.c_str(),
-        nullptr, nullptr, 0, nullptr, 0, nullptr, Z_DEFLATED, Z_DEFAULT_COMPRESSION) != ZIP_OK) {
+        &zipInfo, nullptr, 0, nullptr, 0, nullptr, Z_DEFLATED, Z_DEFAULT_COMPRESSION) != ZIP_OK) {
         HIVIEW_LOGW("open new file in zip failed.");
         (void)fclose(srcFp);
         return ERROR_OPEN_NEW_FILE;
@@ -88,6 +118,29 @@ int32_t HiviewZipUnit::AddFileInZip(const std::string& srcFile, ZipFileLevel zip
     (void)fclose(srcFp);
     zipCloseFileInZip(zipFile_);
     return errCode;
+}
+
+void HiviewZipUnit::AddParentDirEntriesInZip(const std::string& srcFileName, const std::string& srcFile)
+{
+    // srcFileName is the tail of srcFile, e.g. "event/file.txt" of "/data/log/event/file.txt",
+    // so the path of each parent dir in zip can be mapped to its real path for getting modify time.
+    std::string srcDirBase(srcFile.substr(0, srcFile.size() - srcFileName.size()));
+    std::string::size_type pos = std::string::npos;
+    while ((pos = srcFileName.find('/', pos + 1)) != std::string::npos) {
+        std::string dirEntry(srcFileName.substr(0, pos + 1)); // e.g. "event/"
+        if (addedDirEntries_.find(dirEntry) != addedDirEntries_.end()) {
+            continue;
+        }
+        zip_fileinfo dirInfo = {};
+        GetPathLastModifyTime(srcDirBase + dirEntry, dirInfo.tmz_date);
+        dirInfo.external_fa = (DEFAULT_DIR_MODE << UNIX_MODE_BITS) | DOS_DIR_FLAG;
+        if (zipOpenNewFileInZip(zipFile_, dirEntry.c_str(), &dirInfo,
+            nullptr, 0, nullptr, 0, nullptr, 0, 0) != ZIP_OK || zipCloseFileInZip(zipFile_) != ZIP_OK) {
+            HIVIEW_LOGW("add dir entry in zip failed, dir: %{public}s", dirEntry.c_str());
+            return;
+        }
+        addedDirEntries_.insert(dirEntry);
+    }
 }
 
 FILE* HiviewZipUnit::GetFileHandle(const std::string& file, std::string& realPath)
