@@ -249,7 +249,7 @@ void PerfReporter::ReportWhiteBlockStat(uint64_t scrollStartTime, uint64_t scrol
         if (record->loadEndTime == 0) {
             continue;
         }
-        size = (record->width * record->height);
+        size = static_cast<int64_t>(record->width) * static_cast<int64_t>(record->height);
         totalNum++;
         totalSize += size;
         if (record->loadState == 0) {

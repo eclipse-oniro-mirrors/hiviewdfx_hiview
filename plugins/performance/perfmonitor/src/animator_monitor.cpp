@@ -56,6 +56,9 @@ AnimatorMonitor::~AnimatorMonitor()
 
 void AnimatorMonitor::RegisterAnimatorCallback(IAnimatorCallback* cb)
 {
+    if (cb == nullptr) {
+        return;
+    }
     std::lock_guard<std::mutex> Lock(mMutex);
     if (std::find(animatorCallbacks.begin(), animatorCallbacks.end(), cb) == animatorCallbacks.end()) {
         animatorCallbacks.push_back(cb);
@@ -75,6 +78,9 @@ void AnimatorMonitor::Start(const std::string& sceneId, PerfActionType type, con
 {
     std::lock_guard<std::mutex> Lock(mMutex);
     for (auto* cb: animatorCallbacks) {
+        if (cb == nullptr) {
+            continue;
+        }
         cb->OnAnimatorStart(sceneId, type, note);
     }
 }
@@ -83,6 +89,9 @@ void AnimatorMonitor::End(const std::string& sceneId, bool isRsRender)
 {
     std::lock_guard<std::mutex> Lock(mMutex);
     for (auto* cb: animatorCallbacks) {
+        if (cb == nullptr) {
+            continue;
+        }
         cb->OnAnimatorStop(sceneId, isRsRender);
     }
 }

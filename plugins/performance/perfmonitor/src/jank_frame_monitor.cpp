@@ -51,6 +51,9 @@ JankFrameMonitor::~JankFrameMonitor()
 
 void JankFrameMonitor::RegisterFrameCallback(IFrameCallback* cb)
 {
+    if (cb == nullptr) {
+        return;
+    }
     std::lock_guard<std::mutex> Lock(mMutex);
     if (std::find(frameCallbacks.begin(), frameCallbacks.end(), cb) == frameCallbacks.end()) {
         frameCallbacks.push_back(cb);
@@ -69,8 +72,15 @@ void JankFrameMonitor::UnregisterFrameCallback(IFrameCallback* cb)
 void JankFrameMonitor::OnFrameEnd(int64_t vsyncTime, int64_t duration, double jank, const std::string& windowName)
 {
     AnimatorMonitor::GetInstance().OnVsyncEvent(vsyncTime, duration, jank, windowName);
-    for (auto* cb: frameCallbacks) {
-        cb->OnVsyncEvent(vsyncTime, duration, jank, windowName);
+    std::vector<IFrameCallback*> snapshot;
+    {
+        std::lock_guard<std::mutex> Lock(mMutex);
+        snapshot = frameCallbacks;
+    }
+    for (auto* cb : snapshot) {
+        if (cb != nullptr) {
+            cb->OnVsyncEvent(vsyncTime, duration, jank, windowName);
+        }
     }
 }
 

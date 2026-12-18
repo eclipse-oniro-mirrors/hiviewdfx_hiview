@@ -72,6 +72,7 @@ bool XperfServiceClient::CheckClientValid()
     recipient = new (std::nothrow) XPerfServiceDeathRecipient(*this);
     if (!recipient) {
         LOGE("create XPerfServiceDeathRecipient failed");
+        client = nullptr;  // 回滚 client 状态，确保下次调用重新初始化
         return false;
     }
     client->AsObject()->AddDeathRecipient(recipient);
@@ -117,7 +118,7 @@ void XperfServiceClient::NotifyToXperf(int32_t domainId, int32_t eventId, const 
         service = client;
     }
     if (service) {
-        service->NotifyToXperf(domainId, eventId, msg);
+        service->NotifyToXperf(domainId, eventId, data);
     }
 }
 
