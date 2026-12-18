@@ -202,6 +202,9 @@ int64_t SceneMonitor::GetAnimationCallbackTime() const
 
 void SceneMonitor::RegisterSceneCallback(ISceneCallback* cb)
 {
+    if (cb == nullptr) {
+        return;
+    }
     std::lock_guard<std::mutex> Lock(mMutex);
     if (std::find(sceneCallbacks.begin(), sceneCallbacks.end(), cb) == sceneCallbacks.end()) {
         sceneCallbacks.push_back(cb);
@@ -239,16 +242,30 @@ void SceneMonitor::OnSceneEvent(const SceneType& type, bool status, const std::s
 
 void SceneMonitor::OnSceneChanged(const SceneType& type, bool status)
 {
-    std::lock_guard<std::mutex> Lock(mMutex);
-    for (auto* cb: sceneCallbacks) {
+    std::vector<ISceneCallback*> callbacks;
+    {
+        std::lock_guard<std::mutex> Lock(mMutex);
+        callbacks = sceneCallbacks;
+    }
+    for (auto* cb: callbacks) {
+        if (cb == nullptr) {
+            continue;
+        }
         cb->OnSceneEvent(type, status);
     }
 }
 
 void SceneMonitor::OnSceneChanged(const SceneType& type, bool status, const std::string& sceneId)
 {
-    std::lock_guard<std::mutex> Lock(mMutex);
-    for (auto* cb: sceneCallbacks) {
+    std::vector<ISceneCallback*> callbacks;
+    {
+        std::lock_guard<std::mutex> Lock(mMutex);
+        callbacks = sceneCallbacks;
+    }
+    for (auto* cb: callbacks) {
+        if (cb == nullptr) {
+            continue;
+        }
         cb->OnSceneEvent(type, status, sceneId);
     }
 }

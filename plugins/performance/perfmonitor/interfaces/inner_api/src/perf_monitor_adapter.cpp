@@ -26,9 +26,12 @@
 #include "white_block_monitor.h"
 #include "surface_monitor.h"
 #include "perf_trace.h"
+#include "hiview_logger.h"
 
 namespace OHOS {
 namespace HiviewDFX {
+
+DEFINE_LOG_LABEL(0xD002D66, "Hiview-PerfMonitor");
 
 PerfMonitorAdapter& PerfMonitorAdapter::GetInstance()
 {
@@ -38,6 +41,9 @@ PerfMonitorAdapter& PerfMonitorAdapter::GetInstance()
 
 void PerfMonitorAdapter::RegisterFrameCallback(IFrameCallback * cb)
 {
+    if (cb == nullptr) {
+        return;
+    }
     JankFrameMonitor::GetInstance().RegisterFrameCallback(cb);
 }
 
@@ -48,6 +54,9 @@ void PerfMonitorAdapter::UnregisterFrameCallback(IFrameCallback * cb)
 
 void PerfMonitorAdapter::RegisterAnimatorCallback(IAnimatorCallback * cb)
 {
+    if (cb == nullptr) {
+        return;
+    }
     AnimatorMonitor::GetInstance().RegisterAnimatorCallback(cb);
 }
 
@@ -58,6 +67,9 @@ void PerfMonitorAdapter::UnregisterAnimatorCallback(IAnimatorCallback * cb)
 
 void PerfMonitorAdapter::RegisterSceneCallback(ISceneCallback* cb)
 {
+    if (cb == nullptr) {
+        return;
+    }
     SceneMonitor::GetInstance().RegisterSceneCallback(cb);
 }
 
@@ -165,10 +177,7 @@ void PerfMonitorAdapter::SetFrameTime(int64_t vsyncTime, int64_t duration, doubl
 
 void PerfMonitorAdapter::SetSubHealthInfo(const std::string& info, const std::string& reason, const int32_t duration)
 {
-    SubHealthInfo subHealthInfo;
-    subHealthInfo.info = info;
-    subHealthInfo.subHealthReason = reason;
-    subHealthInfo.subHealthTime = duration;
+    HIVIEW_LOGD("deprecated API");
 }
 
 void PerfMonitorAdapter::SetScrollJankThreshold(int32_t threshold)

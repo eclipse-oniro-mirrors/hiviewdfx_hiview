@@ -26,6 +26,7 @@ EventBridge& EventBridge::GetInstance()
 
 void EventBridge::OnEvent(const std::string& domain, const std::string& event, const std::string& data)
 {
+    std::lock_guard<std::mutex> lock(mtx_);
     for (auto& func : listeners) {
         func(domain, event, data);
     }
@@ -39,6 +40,7 @@ void EventBridge::OnEvent(const std::string& event, const std::string& data)
 void EventBridge::RegEventListener(
     std::function<void(const std::string&, const std::string&, const std::string&)> listener)
 {
+    std::lock_guard<std::mutex> lock(mtx_);
     listeners.push_back(std::move(listener));
 }
 } // namespace HiviewDFX

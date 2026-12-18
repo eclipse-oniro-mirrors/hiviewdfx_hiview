@@ -18,6 +18,7 @@
 #include <string>
 #include <vector>
 #include <functional>
+#include <mutex>
 
 namespace OHOS {
 namespace HiviewDFX {
@@ -37,6 +38,7 @@ private:
     EventBridge() = default;
     ~EventBridge() = default;
 
+    std::mutex mtx_;
     std::vector<std::function<void(const std::string&, const std::string&, const std::string&)>> listeners;
 };
 } // namespace HiviewDFX
