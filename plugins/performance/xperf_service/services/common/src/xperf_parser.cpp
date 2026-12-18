@@ -58,7 +58,7 @@ void ExtractStrToLong(const std::string &msg, int64_t &result, const char* preTa
     if (ec != std::errc{}) {
         LOGD("ExtractStrToLong error, preTag:%{public}s", preTag);
         result = defaultValue;
-        return;   
+        return;
     }
     result = n;
 }
@@ -76,7 +76,7 @@ void ExtractStrToInt(const std::string &msg, int32_t &result, const char* preTag
     if (ec != std::errc{}) {
         LOGD("ExtractStrToInt error, preTag:%{public}s", preTag);
         result = defaultValue;
-        return;   
+        return;
     }
     result = n;
 }
