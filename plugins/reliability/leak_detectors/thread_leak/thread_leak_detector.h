@@ -44,7 +44,7 @@ public:
     static bool JudgeAndKillProcess(std::shared_ptr<FaultInfoBase> faultInfo);
     int GetLeakThreshold() const;
     int GetSmallLeakThreshold() const;
-    void ProcessKernelThreadInfo(pid_t pid, const std::string &processName,
+    void ProcessKernelThreadInfo(pid_t pid, std::string processName,
         int threadNum, int threadSum, uint64_t happenTime);
 
     void CacheKernelThreadMsg(pid_t pid, int64_t threadCount, const std::string& msg);
