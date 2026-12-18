@@ -31,6 +31,8 @@ public:
         const std::vector<int32_t>& filterPids = {}) override;
     CollectResult<std::vector<std::string>> DumpSnapshot(TraceClient client,
         const std::string& outputPath) override;
+    void AsyncTraceDump(TraceClient client,
+        const std::string& outputPath, std::shared_ptr<AsyncTraceDumpCallBack> callback) override;
     CollectResult<int32_t> RecordingOn(const std::string& outputPath) override;
     CollectResult<std::vector<std::string>> RecordingOff() override;
     CollectResult<int32_t> Close() override;
@@ -53,6 +55,12 @@ CollectResult<std::vector<std::string>> TraceCollectorImpl::DumpSnapshot(TraceCl
     const std::string& outputPath)
 {
     return HiViewServiceTraceDelegate::DumpSnapshot(client, outputPath);
+}
+
+void TraceCollectorImpl::AsyncTraceDump(TraceClient client,
+    const std::string& outputPath, std::shared_ptr<AsyncTraceDumpCallBack> callback)
+{
+    return HiViewServiceTraceDelegate::AsyncTraceDump(client, outputPath, callback);
 }
 
 CollectResult<int32_t> TraceCollectorImpl::RecordingOn(const std::string& outputPath)

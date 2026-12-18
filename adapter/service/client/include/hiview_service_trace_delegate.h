@@ -20,6 +20,7 @@
 
 #include "client/trace_collector_client.h"
 #include "collect_result.h"
+#include "async_trace_dump_callback_stub.h"
 #include "hiview_err_code.h"
 #include "hiview_remote_service.h"
 #include "iremote_proxy.h"
@@ -44,10 +45,28 @@ private:
     std::shared_ptr<UCollectClient::RequestTraceCallBack> callback_;
 };
 
+class AsyncTraceDumpCbStub : public AsyncTraceDumpCallbackStub {
+public:
+    AsyncTraceDumpCbStub(std::shared_ptr<UCollectClient::AsyncTraceDumpCallBack> callback) : callback_(callback) {}
+
+    ErrCode OnDumpTraceResponse(uint32_t retCode, const std::vector<std::string>& traceFiles) override
+    {
+        if (callback_ != nullptr) {
+            callback_->OnDumpTraceResponse(static_cast<UCollect::UcError>(retCode), traceFiles);
+        }
+        return 0;
+    }
+
+private:
+    std::shared_ptr<UCollectClient::AsyncTraceDumpCallBack> callback_;
+};
+
 class HiViewServiceTraceDelegate {
 public:
     static CollectResult<std::vector<std::string>> DumpSnapshot(
         int32_t client, const std::string& outputPath = "");
+    static void AsyncTraceDump(int32_t client, const std::string& outputPath,
+        std::shared_ptr<UCollectClient::AsyncTraceDumpCallBack> callback);
     static CollectResult<int32_t> OpenTrace(const std::vector<std::string>& tags,
         const UCollectClient::TraceParam& param, const std::vector<int32_t>& filterPids);
     static CollectResult<int32_t> RecordingOn(const std::string& outputPath = "");

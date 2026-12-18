@@ -369,25 +369,17 @@ ErrCode HiviewServiceAbility::OpenTrace(const std::vector<std::string> &tags, co
     return 0;
 }
 
-ErrCode HiviewServiceAbility::DumpSnapshotTrace(int32_t client, const std::string& outputPath,
-    int32_t& errNo, std::vector<std::string>& files)
+bool HiviewServiceAbility::GetDumpTraceCaller(int32_t client, std::string& caller,
+    bool& isNeedFlowControl)
 {
-    HiviewXCollieTimer timer("DumpSnapshotTrace", TWO_MINUTES_TIMEOUT);
-    if (!HasAccessPermission(HIVIEW_TRACE_MANAGE_PERMISSION) &&
-        !HasAccessPermission(READ_HIVIEW_SYSTEM_PERMISSION)) {
-        return HiviewNapiErrCode::ERR_PERMISSION_CHECK;
-    }
-
     auto traceClient = static_cast<UCollect::TraceClient>(client);
     auto token_type = Security::AccessToken::AccessTokenKit::GetTokenType(IPCSkeleton::GetCallingTokenID());
-    std::string caller;
-    bool isNeedFlowControl = false;
     switch (traceClient) {
         case UCollect::TraceClient::COMMAND:
         case UCollect::COMMON_RELIABILITY:
             if (token_type == Security::AccessToken::TOKEN_HAP) {
                 HIVIEW_LOGE("Get callName failed.");
-                return UCollect::UcError::SYSTEM_ERROR;
+                return false;
             }
             caller = (traceClient == UCollect::TraceClient::COMMAND) ? "traceCommand" : "Reliability";
             break;
@@ -400,17 +392,69 @@ ErrCode HiviewServiceAbility::DumpSnapshotTrace(int32_t client, const std::strin
             }
             if (caller.empty()) {
                 HIVIEW_LOGE("Get callName failed.");
-                return UCollect::UcError::SYSTEM_ERROR;
+                return false;
             }
             break;
         default:
             HIVIEW_LOGE("invalid client");
-            return UCollect::UcError::SYSTEM_ERROR;
+            return false;
+    }
+    return true;
+}
+
+ErrCode HiviewServiceAbility::DumpSnapshotTrace(int32_t client, const std::string& outputPath,
+    int32_t& errNo, std::vector<std::string>& files)
+{
+    HiviewXCollieTimer timer("DumpSnapshotTrace", TWO_MINUTES_TIMEOUT);
+    if (!HasAccessPermission(HIVIEW_TRACE_MANAGE_PERMISSION) &&
+        !HasAccessPermission(READ_HIVIEW_SYSTEM_PERMISSION)) {
+        return HiviewNapiErrCode::ERR_PERMISSION_CHECK;
+    }
+    std::string caller;
+    bool isNeedFlowControl = false;
+    if (!GetDumpTraceCaller(client, caller, isNeedFlowControl)) {
+        return UCollect::UcError::SYSTEM_ERROR;
     }
     auto traceRetHandler = [caller, isNeedFlowControl, &outputPath](HiviewService* service) {
         return service->DumpSnapshotTrace(caller, isNeedFlowControl, outputPath);
     };
     TraceCalling<std::vector<std::string>>(traceRetHandler, errNo, files);
+    return 0;
+}
+
+ErrCode HiviewServiceAbility::AsyncTraceDump(int32_t client, const std::string& outputPath,
+    const sptr<IAsyncTraceDumpCallback>& cb)
+{
+    if (!HasAccessPermission(HIVIEW_TRACE_MANAGE_PERMISSION) &&
+        !HasAccessPermission(READ_HIVIEW_SYSTEM_PERMISSION)) {
+        if (!IsCallbackNull<IAsyncTraceDumpCallback>(cb)) {
+            cb->OnDumpTraceResponse(UCollect::UcError::PERMISSION_CHECK_FAILED, {});
+        }
+        return 0;
+    }
+    std::string caller;
+    bool isNeedFlowControl = false;
+    if (!GetDumpTraceCaller(client, caller, isNeedFlowControl)) {
+        if (!IsCallbackNull<IAsyncTraceDumpCallback>(cb)) {
+            cb->OnDumpTraceResponse(UCollect::UcError::SYSTEM_ERROR, {});
+        }
+        return 0;
+    }
+    auto dumpTask = [this, caller, isNeedFlowControl, outputPath, cb] {
+        HiviewXCollieTimer timer("AsyncTraceDump", TWO_MINUTES_TIMEOUT);
+        auto service = HiviewServiceAbility::GetOrSetHiviewService();
+        if (service == nullptr) {
+            if (!IsCallbackNull<IAsyncTraceDumpCallback>(cb)) {
+                cb->OnDumpTraceResponse(UCollect::UcError::UNSUPPORT, {});
+            }
+            return;
+        }
+        auto result = service->DumpSnapshotTrace(caller, isNeedFlowControl, outputPath);
+        if (!IsCallbackNull<IAsyncTraceDumpCallback>(cb)) {
+            cb->OnDumpTraceResponse(result.retCode, result.data);
+        }
+    };
+    ffrt::submit(dumpTask, {}, {}, ffrt::task_attr().name("async_trace_dump_task"));
     return 0;
 }
 

@@ -33,6 +33,18 @@ public:
     static void TearDownTestCase() {}
 };
 
+class TestDumpSnapshotCallback : public AsyncTraceDumpCallBack {
+public:
+    void OnDumpTraceResponse(UCollect::UcError retCode, const std::vector<std::string>& traceFiles) override
+    {
+        testCode = retCode;
+        traceFiles_ = traceFiles;
+    }
+
+    UCollect::UcError testCode = UcError::UNSUPPORT;
+    std::vector<std::string> traceFiles_;
+};
+
 /**
  * @tc.name: TraceCollectorTest001
  * @tc.desc: use trace in command state.
@@ -210,4 +222,94 @@ HWTEST_F(TraceCollectorTest, TraceCollectorTest005, TestSize.Level1)
     traceCollector->RequestAppTrace(traceConfig, callback);
     sleep(1);
     ASSERT_EQ(callback->testCode, UCollect::PERMISSION_CHECK_FAILED);
+}
+
+/**
+ * @tc.name: TraceCollectorTest006
+ * @tc.desc: async dump trace in command state.
+ * @tc.type: FUNC
+*/
+HWTEST_F(TraceCollectorTest, TraceCollectorTest006, TestSize.Level1)
+{
+    auto traceCollector = TraceCollector::Create();
+    ASSERT_TRUE(traceCollector != nullptr);
+    std::vector<std::string> tags {
+        "net", "dsched", "graphic", "multimodalinput", "dinput", "ark", "ace", "window", "zaudio", "daudio",
+        "zmedia", "dcamera", "zcamera", "dhfwk", "app", "gresource", "ability", "power", "samgr", "ffrt", "nweb",
+        "hdf", "virse", "workq", "ipa", "sched", "freq", "disk", "sync", "binder", "mmc", "membus", "load"
+    };
+    const TraceParam params {
+        .fileSizeLimit = 100 * 1024
+    };
+    auto openRet = traceCollector->OpenTrace(tags, params);
+
+    /**
+     * Reasonable scenarios
+     * TRACE_OPEN_ERROR : trace command is already open
+    */
+    ASSERT_TRUE(openRet.retCode == UcError::SUCCESS || openRet.retCode == UcError::TRACE_OPEN_ERROR);
+    if (openRet.retCode == UcError::SUCCESS) {
+        sleep(1);
+        auto dumpCb = std::make_shared<TestDumpSnapshotCallback>();
+        traceCollector->AsyncTraceDump(COMMAND, "", dumpCb);
+        sleep(5);
+        ASSERT_TRUE(dumpCb->testCode == UcError::SUCCESS);
+        ASSERT_TRUE(dumpCb->traceFiles_.size() > 0);
+        auto dumpCb2 = std::make_shared<TestDumpSnapshotCallback>();
+        traceCollector->AsyncTraceDump(UCollect::TraceClient::COMMON_RELIABILITY, "", dumpCb2);
+        sleep(5);
+        ASSERT_EQ(dumpCb2->testCode, UcError::TRACE_STATE_ERROR);
+        auto closeRet = traceCollector->Close();
+        ASSERT_EQ(closeRet.retCode, UcError::SUCCESS);
+    }
+}
+
+/**
+ * @tc.name: TraceCollectorTest007
+ * @tc.desc: async dump trace in common state.
+ * @tc.type: FUNC
+*/
+HWTEST_F(TraceCollectorTest, TraceCollectorTest007, TestSize.Level1)
+{
+    auto traceCollector = TraceCollector::Create();
+    ASSERT_TRUE(traceCollector != nullptr);
+    auto callback = std::make_shared<TestDumpSnapshotCallback>();
+    traceCollector->AsyncTraceDump(UCollect::TraceClient::COMMON_RELIABILITY, "", callback);
+
+    /**
+     * Reasonable scenarios
+     * TRACE_STATE_ERROR : trace not in beta state
+     * TRACE_DUMP_OVER_FLOW : io over limits of "Other" caller
+    */
+    sleep(5);
+    ASSERT_TRUE(callback->testCode == UcError::SUCCESS || callback->testCode == UcError::TRACE_STATE_ERROR ||
+        callback->testCode == UcError::TRACE_DUMP_OVER_FLOW);
+    if (callback->testCode == UcError::SUCCESS) {
+        ASSERT_TRUE(callback->traceFiles_.size() > 0);
+    }
+}
+
+/**
+ * @tc.name: TraceCollectorTest0071
+ * @tc.desc: async dump trace in common state.
+ * @tc.type: FUNC
+*/
+HWTEST_F(TraceCollectorTest, TraceCollectorTest0071, TestSize.Level1)
+{
+    auto traceCollector = TraceCollector::Create();
+    ASSERT_TRUE(traceCollector != nullptr);
+    auto callback = std::make_shared<TestDumpSnapshotCallback>();
+    traceCollector->AsyncTraceDump(TraceClient::COMMON_RELIABILITY, "", callback);
+
+    /**
+     * Reasonable scenarios
+     * TRACE_STATE_ERROR : trace not in beta state
+     * TRACE_DUMP_OVER_FLOW : io over limits of "Other" caller
+    */
+    sleep(5);
+    ASSERT_TRUE(callback->testCode == UcError::SUCCESS || callback->testCode == UcError::TRACE_STATE_ERROR ||
+        callback->testCode == UcError::TRACE_DUMP_OVER_FLOW || callback->testCode == UcError::TRACE_OVER_FLOW);
+    if (callback->testCode == UcError::SUCCESS) {
+        ASSERT_TRUE(callback->traceFiles_.size() > 0);
+    }
 }

@@ -48,6 +48,12 @@ public:
     virtual void OnTraceResponse(uint32_t retCode, const std::string& traceName) = 0;
 };
 
+class AsyncTraceDumpCallBack {
+public:
+    virtual ~AsyncTraceDumpCallBack() = default;
+    virtual void OnDumpTraceResponse(UCollect::UcError retCode, const std::vector<std::string>& traceFiles) = 0;
+};
+
 class TraceCollector {
 public:
     TraceCollector() = default;
@@ -57,6 +63,10 @@ public:
     virtual CollectResult<std::vector<std::string>> DumpSnapshot(
         UCollect::TraceClient client = UCollect::TraceClient::COMMON_DEV,
         const std::string& outputPath = "") = 0;
+    virtual void AsyncTraceDump(
+        UCollect::TraceClient client = UCollect::TraceClient::COMMON_DEV,
+        const std::string& outputPath = "",
+        std::shared_ptr<AsyncTraceDumpCallBack> callback = nullptr) = 0;
     virtual CollectResult<int32_t> OpenTrace(const std::vector<std::string>& tags, const TraceParam& param,
         const std::vector<int32_t>& filterPids = {}) = 0;
     virtual CollectResult<int32_t> RecordingOn(const std::string& outputPath = "") = 0;

@@ -18,6 +18,7 @@ import("//build/ohos.gni")
 idl_gen_interface("hiview_service_idl_interface") {
   sources = [
     "IHiviewServiceAbility.idl",
+    "IAsyncTraceDumpCallback.idl",
     "IRequestTraceCallback.idl",
     "IRequestUiTreeCallback.idl",
   ]
@@ -54,7 +55,7 @@ ohos_source_set("hiview_service_stub_inner") {
   ]
 
   output_values = get_target_outputs(":hiview_service_idl_interface")
-  sources = filter_include(output_values, [ "*hiview_service_ability_stub.cpp", "*request_trace_callback_proxy.cpp", "*request_ui_tree_callback_proxy.cpp" ])
+  sources = filter_include(output_values, [ "*hiview_service_ability_stub.cpp", "*async_trace_dump_callback_proxy.cpp", "*request_trace_callback_proxy.cpp", "*request_ui_tree_callback_proxy.cpp" ])
 
   deps = [ ":hiview_service_idl_interface" ]
 
@@ -138,7 +139,7 @@ ohos_source_set("hiview_service_impl_for_unified_collection") {
   ]
 
   output_values = get_target_outputs(":hiview_service_idl_interface")
-  sources = filter_include(output_values, [ "*request_trace_callback_stub.cpp", "*request_ui_tree_callback_stub.cpp" ])
+  sources = filter_include(output_values, [ "*async_trace_dump_callback_stub.cpp", "*request_trace_callback_stub.cpp", "*request_ui_tree_callback_stub.cpp" ])
   sources += [
     "src/hiview_remote_service.cpp",
     "src/hiview_service_cpu_delegate.cpp",
