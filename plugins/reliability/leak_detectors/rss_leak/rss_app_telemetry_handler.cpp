@@ -24,6 +24,35 @@ DEFINE_LOG_LABEL(0xD002DA0, "RssAppTelemetryHandler");
 RssAppTelemetryHandler::RssAppTelemetryHandler() {}
 RssAppTelemetryHandler::~RssAppTelemetryHandler() {}
 
+void RssAppTelemetryHandler::HandleAppTelemetry(pid_t pid, const std::string& bundleName,
+                                                const TelemetryLeakInfo& telemetryInfo)
+{
+    if (telemetryInfo.subLeakType == SUB_NATIVE_HEAP_LEAK) {
+        RssLeakCommon::UpdateLastLeakInfo(SUB_NATIVE_HEAP_LEAK, pid, bundleName);
+        DfrUtil::GetInstance().CollectAppTelemetry(pid, AppExecFwk::ATLT_RSS_NATIVE_HEAP);
+    } else if (telemetryInfo.subLeakType == SUB_ARKTS_LEAK) {
+        RssLeakCommon::UpdateLastLeakInfo(SUB_ARKTS_LEAK, pid, bundleName);
+        DfrUtil::GetInstance().CollectAppTelemetry(pid, AppExecFwk::ATLT_RSS_ARK_TS);
+    } else if (telemetryInfo.subLeakType == SUB_KMP_LEAK) {
+        RssLeakCommon::UpdateLastLeakInfo(SUB_KMP_LEAK, pid, bundleName);
+        DfrUtil::GetInstance().CollectAppTelemetry(pid, AppExecFwk::ATLT_RSS_KMP_DUMP);
+    }
+}
+
+bool RssAppTelemetryHandler::TriggerNow(pid_t pid, int32_t rssThreshold,
+                                        const TelemetryLeakInfo& telemetryInfo)
+{
+    (void)rssThreshold;
+    std::string bundleName;
+    if (!RssLeakCommon::CheckSubLeakOverThreshold(pid, telemetryInfo, bundleName)) {
+        return false;
+    }
+    HIVIEW_LOGI("pid %{public}d sub-leak %{public}d over threshold, trigger app telemetry",
+                pid, telemetryInfo.subLeakType);
+    HandleAppTelemetry(pid, bundleName, telemetryInfo);
+    return true;
+}
+
 void RssAppTelemetryHandler::Handle(pid_t pid, const TelemetryLeakInfo& telemetryInfo)
 {
     int32_t rssThreshold = DfrUtil::GetInstance().GetRssThreshold(pid);
@@ -37,14 +66,11 @@ void RssAppTelemetryHandler::Handle(pid_t pid, const TelemetryLeakInfo& telemetr
         return;
     }
 
-    std::string bundleName;
-    if (RssLeakCommon::CheckSubLeakOverThreshold(pid, telemetryInfo, bundleName)) {
-        HIVIEW_LOGI("pid %{public}d sub-leak over threshold, trigger app telemetry", pid);
-        RssLeakCommon::TriggerAppTelemetry(pid, bundleName, telemetryInfo);
+    if (TriggerNow(pid, rssThreshold, telemetryInfo)) {
         return;
     }
 
-    tracker_.TrackAndSubmit(pid, rssThreshold, telemetryInfo, APP_GRAY);
+    tracker_.TrackAndSubmit(pid, rssThreshold, telemetryInfo, this);
 }
 
 void RssAppTelemetryHandler::NotifyProcessDied(pid_t pid)

@@ -444,7 +444,7 @@ uint64_t NotifyLeakInfo::GetFaultType() const
     if (GetHeapdumpType() == OOM_TYPE) {
         return JS_OOM_TYPE;
     }
-    if (GetHeapdumpType() == "RSS_SYSTEM_TELEMETRY") {
+    if (GetHeapdumpType() == RSS_SYSTEM_TELEMETRY_TYPE) {
         return RSS_LEAK_TYPE;
     }
     if (GetHeapdumpType() == "EXT_PSS_SYSTEM_TELEMETRY") {

@@ -18,18 +18,27 @@
 
 #include <sys/types.h>
 #include "telemetry_types.h"
+#include "rss_leak_common.h"
 #include "rss_leak_tracker.h"
 #include "singleton.h"
 
 namespace OHOS {
 namespace HiviewDFX {
 
-class RssAppTelemetryHandler : public Singleton<RssAppTelemetryHandler> {
+class RssAppTelemetryHandler : public Singleton<RssAppTelemetryHandler>,
+                               public RssTelemetryStrategy {
     DECLARE_SINGLETON(RssAppTelemetryHandler);
 
 public:
+    // RssTelemetryStrategy
+    bool TriggerNow(pid_t pid, int32_t rssThreshold, const TelemetryLeakInfo& telemetryInfo) override;
+
     void Handle(pid_t pid, const TelemetryLeakInfo& telemetryInfo);
     void NotifyProcessDied(pid_t pid);
+
+    // app gray telemetry dispatch by sub-leak type (exposed for unit testing)
+    void HandleAppTelemetry(pid_t pid, const std::string& bundleName,
+                            const TelemetryLeakInfo& telemetryInfo);
 
 private:
     RssLeakTracker tracker_;

@@ -177,6 +177,7 @@ inline constexpr const char* const SYSLOAD_PATH = "/dev/sysload";
 inline constexpr const char* const ION_TYPE = "ion";
 inline constexpr const char* const PARAM_PHONE_FOCUS_MODE = "persist.phone_focus.mode.status";
 inline constexpr const char* const OOM_TYPE = "OOMDump";
+inline constexpr const char* const RSS_SYSTEM_TELEMETRY_TYPE = "RSS_SYSTEM_TELEMETRY";
 // event of memory leak
 inline constexpr const char* const PSS_MEMORY_STR = "PSS_MEMORY";
 inline constexpr const char* const GPU_LEAK_STR = "GPU_LEAK";

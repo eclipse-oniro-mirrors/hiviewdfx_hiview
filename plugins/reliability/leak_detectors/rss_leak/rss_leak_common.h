@@ -33,17 +33,39 @@ struct RssLeakTrackingInfo {
     TelemetryLeakInfo telemetryInfo{};
 };
 
-enum RssGrayType {
-    RANDOM_GRAY = 0,
-    SYSTEM_GRAY,
-    APP_GRAY,
-};
-
 struct LastLeakInfo {
     pid_t pid { -1 };
     std::string bundleName;
 };
 
+// Strategy interface: each gray-type handler (random/system/app) implements
+// this and hands itself to RssLeakTracker / RssLeakDispatcher as a callback
+// target, so the dispatcher and tracker stay free of gray-type-specific
+// branching.
+//
+// - PreCheck:    handler-specific gate run before the common 3/4 threshold
+//                check (e.g. random gray's filterList). Returning false skips
+//                the whole event. Default no-op.
+// - TriggerNow:  fire the handler's telemetry path when the sub-leak is
+//                already over its configured threshold. Used both for the
+//                immediate trigger and inside the tracker's async loop.
+//                Returns true if fired.
+class RssTelemetryStrategy {
+public:
+    virtual ~RssTelemetryStrategy() = default;
+    virtual bool PreCheck(pid_t pid, const TelemetryLeakInfo& telemetryInfo)
+    {
+        (void)pid;
+        (void)telemetryInfo;
+        return true;
+    }
+    virtual bool TriggerNow(pid_t pid, int32_t rssThreshold, const TelemetryLeakInfo& telemetryInfo) = 0;
+};
+
+// RssLeakCommon now only owns genuinely shared utilities: threshold math,
+// the 3/4 threshold probe, duplicate-leak bookkeeping, and the over-threshold
+// smaps probe. Gray-type-specific telemetry trigger / dump paths live on the
+// respective handler classes.
 class RssLeakCommon {
 public:
     // threshold calculations
@@ -53,27 +75,13 @@ public:
     // 3/4 threshold check: returns true if rss+swaprss > 3/4 threshold
     static bool IsRssOverThreeQuarterThreshold(pid_t pid, int32_t rssThreshold);
 
-    // sub-leak type over-threshold check (using configured threshold from telemetryInfo)
+    // sub-leak type over-threshold check (using configured threshold from telemetryInfo).
+    // On success fills bundleName from telemetryInfo. Returns true if the sub-leak
+    // heap is over its configured threshold (and is not a duplicate).
     static bool CheckSubLeakOverThreshold(pid_t pid, const TelemetryLeakInfo& telemetryInfo,
                                           std::string& bundleName);
 
-    // sub-leak type over half-threshold check (using rssThreshold / 2)
-    static bool CheckSubLeakOverHalfThreshold(pid_t pid, const TelemetryLeakInfo& telemetryInfo,
-                                              int32_t rssThreshold);
-
-    // system telemetry: dump + report
-    static void TriggerSystemTelemetry(pid_t pid, const TelemetryLeakInfo& telemetryInfo,
-                                       const std::string& bundleName);
-
-    // app telemetry: collect app telemetry
-    static void TriggerAppTelemetry(pid_t pid, const std::string& bundleName,
-                                    const TelemetryLeakInfo& telemetryInfo);
-
-    // random telemetry: 1/2 threshold check + system telemetry
-    static bool TriggerRandomTelemetry(pid_t pid, int32_t rssThreshold,
-                                       const TelemetryLeakInfo& telemetryInfo);
-
-    // filter list check
+    // filter list check (used by random gray handler)
     static bool IsBundleInFilterList(const std::string& bundleName, const std::string& filterList);
 
     // duplicate leak check and update
@@ -85,12 +93,6 @@ public:
                                       const DetailSmapsInfo& detailSmapsInfo);
 
 private:
-    static void HandleSystemTelemetryBySubLeakType(pid_t pid, const TelemetryLeakInfo& telemetryInfo,
-                                                   const std::string& bundleName,
-                                                   std::shared_ptr<FaultInfoBase>& faultInfo);
-    static void HandleSystemTelemetry(std::shared_ptr<FaultInfoBase>& faultInfo, SubLeakType subLeakType);
-    static void HandleAppTelemetry(pid_t pid, const std::string& bundleName,
-                                   const TelemetryLeakInfo& telemetryInfo);
     static std::map<SubLeakType, LastLeakInfo>& GetLastLeakInfoMap();
     static ffrt::mutex& GetLastLeakMtx();
 };

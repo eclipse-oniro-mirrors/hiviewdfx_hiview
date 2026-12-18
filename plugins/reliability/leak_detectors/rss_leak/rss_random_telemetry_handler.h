@@ -18,20 +18,33 @@
 
 #include <sys/types.h>
 #include "telemetry_types.h"
+#include "rss_leak_common.h"
 #include "rss_leak_tracker.h"
 #include "singleton.h"
 
 namespace OHOS {
 namespace HiviewDFX {
 
-class RssRandomTelemetryHandler : public Singleton<RssRandomTelemetryHandler> {
+class RssRandomTelemetryHandler : public Singleton<RssRandomTelemetryHandler>,
+                                  public RssTelemetryStrategy {
     DECLARE_SINGLETON(RssRandomTelemetryHandler);
 
 public:
+    // RssTelemetryStrategy
+    bool PreCheck(pid_t pid, const TelemetryLeakInfo& telemetryInfo) override;
+    bool TriggerNow(pid_t pid, int32_t rssThreshold, const TelemetryLeakInfo& telemetryInfo) override;
+
     void Handle(pid_t pid, const TelemetryLeakInfo& telemetryInfo);
     void NotifyProcessDied(pid_t pid);
 
+    // random gray telemetry trigger (exposed for unit testing)
+    bool TriggerRandomTelemetry(pid_t pid, int32_t rssThreshold,
+                                const TelemetryLeakInfo& telemetryInfo);
+
 private:
+    bool CheckSubLeakOverHalfThreshold(pid_t pid, const TelemetryLeakInfo& telemetryInfo,
+                                       int32_t rssThreshold);
+
     RssLeakTracker tracker_;
 };
 
