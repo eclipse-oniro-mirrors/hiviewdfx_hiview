@@ -62,7 +62,9 @@ ohos_shared_library("libcrashvalidator") {
 
 group("unittest") {
   testonly = true
-  deps = []
+  deps = [
+    "test/unittest:CrashValidatorTest",
+  ]
 }
 
 group("moduletest") {

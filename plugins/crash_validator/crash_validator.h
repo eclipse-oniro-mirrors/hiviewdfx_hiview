@@ -40,6 +40,7 @@ private:
     bool MatchKernelSnapshotEvent(int32_t pid);
     void RemoveMatchEvent(int32_t pid);
     void AddEventToMap(int32_t pid, std::shared_ptr<SysEvent> sysEvent);
+    bool AddLocalCrashReport(std::shared_ptr<SysEvent> sysEvent);
     void ReportMatchEvent(std::string eventName, std::shared_ptr<SysEvent> sysEvent);
     void ReportDisMatchEvent(std::shared_ptr<SysEvent> sysEvent);
 

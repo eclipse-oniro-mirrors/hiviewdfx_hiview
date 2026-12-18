@@ -17,6 +17,7 @@ import("//build/test.gni")
 group("unittest") {
   testonly = true
   deps = [
+    "crash_validator:unittest",
     "event_store/event_export/test:unittest",
     "event_validator:unittest",
     "eventlogger:unittest",

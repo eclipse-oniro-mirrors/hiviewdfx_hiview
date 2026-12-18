@@ -442,7 +442,7 @@ void FeatureAnalysis::SetParamRecord(const std::string& key, const LineFeature& 
             continue;
         }
         if (type == LAST_MATCH) {
-            paramSeekRecord_.erase(iter);
+            iter = paramSeekRecord_.erase(iter);
         } else {
             keyExist = true; // FIRST_MATCH: the first record is always used
         }
