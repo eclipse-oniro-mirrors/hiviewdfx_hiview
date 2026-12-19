@@ -217,7 +217,6 @@ DumpLogType NativeLeakJudgeState::JudgeExternalLog(shared_ptr<NativeLeakInfo> &n
 
 bool NativeLeakJudgeState::AppTelemetry(shared_ptr<NativeLeakInfo> &nlInfo, DumpLogType &logType)
 {
-    const pid_t pid = nlInfo->GetPid();
     uint64_t appTelemetryType = 0;
     DfrUtil::GetInstance().GetAppTelemetryThresholdAndType(nlInfo->GetBundleName(), appTelemetryType);
     if (!appTelemetryType) {
@@ -225,7 +224,6 @@ bool NativeLeakJudgeState::AppTelemetry(shared_ptr<NativeLeakInfo> &nlInfo, Dump
         return false;
     }
     HIVIEW_LOGI("into AppTelemetry and judge overlimit");
-    DetailSmapsInfo detailSmapsInfo = DetailInfoParser::GetInstance().GetSmapsAndParse(pid, "EXT_PSS_LEAK");
     nlInfo->SetIsEverAppTelemetry(true);
     logType = BASIC_LOG;
     nlInfo->SetDumpLogType(logType);
