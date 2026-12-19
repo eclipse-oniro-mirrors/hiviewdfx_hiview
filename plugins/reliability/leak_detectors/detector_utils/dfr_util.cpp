@@ -35,6 +35,7 @@
 #include <chrono>
 #include <csignal>
 #include "dfr_util.h"
+#include "fault_detector_manager.h"
 #include "file_util.h"
 #include "fault_common.h"
 #include "fault_info_base.h"
@@ -994,6 +995,14 @@ string DfrUtil::GetApplicationNameByUid(pid_t uid)
     }
     HIVIEW_LOGD("bundleName of uid:%{public}d is %{public}s", uid, bundleName.c_str());
     return bundleName;
+}
+
+string DfrUtil::GetForegroundTag(const std::string &name)
+{
+    if (name.empty()) {
+        return "(unknown)";
+    }
+    return FaultDetectorManager::CheckIfAppForeGround(name) ? "(foreground)" : "(background)";
 }
 
 string DfrUtil::GetApplicationVersionByPid(pid_t pid)

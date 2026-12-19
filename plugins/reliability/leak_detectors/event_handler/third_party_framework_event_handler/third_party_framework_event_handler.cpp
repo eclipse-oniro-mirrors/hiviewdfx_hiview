@@ -149,17 +149,19 @@ ErrCode ThirdPartyFrameworkEventHandler::ReportMessage(std::shared_ptr<LeakEvent
         HIVIEW_LOGE("ReportMessage fwLeakInfo is null");
         return FAILURE;
     }
-    std::string summaryInfo = "THIRD_PARTY_FW_LEAK FW_TYPE: " + fwLeakInfo->GetFrameworkType() +
-                             ", FW_VER: " + fwLeakInfo->GetFrameworkVersion() +
-                             ", APP_VER: " + fwLeakInfo->GetAppVersion() +
-                             ", PROCESS: " + fwLeakInfo->GetProcessName() +
-                             ", PID: " + std::to_string(fwLeakInfo->GetPid()) +
-                             ", RUNNING_ID: " + fwLeakInfo->GetAppRunningId();
+    std::string processName = fwLeakInfo->GetProcessName();
+    std::string foregroundTag = DfrUtil::GetInstance().GetForegroundTag(processName);
+    std::string summaryInfo = processName + foregroundTag + " leaked: " + fwLeakInfo->GetFirstFrame() +
+                             ", FW_TYPE:" + fwLeakInfo->GetFrameworkType() +
+                             ", FW_VER:" + fwLeakInfo->GetFrameworkVersion() +
+                             ", APP_VER:" + fwLeakInfo->GetAppVersion() +
+                             ", PID:" + std::to_string(fwLeakInfo->GetPid()) +
+                             ", RUNNING_ID:" + fwLeakInfo->GetAppRunningId();
     HiSysEventWrite(
         HiSysEvent::Domain::RELIABILITY, "MEMORY_LEAK", HiSysEvent::EventType::FAULT, "MODULE",
-        fwLeakInfo->GetProcessName(), "HAPPEN_TIME", fwLeakInfo->GetLeakedTime(), "FIRST_FRAME",
+        processName, "HAPPEN_TIME", fwLeakInfo->GetLeakedTime(), "FIRST_FRAME",
         fwLeakInfo->GetFirstFrame(), "SECOND_FRAME", "WARNING", "FINGERPRINT",
-        DfrUtil::GetInstance().CalcFingerPrint(fwLeakInfo->GetProcessName() + fwLeakInfo->GetFrameworkType(), 0),
+        DfrUtil::GetInstance().CalcFingerPrint(processName + fwLeakInfo->GetFrameworkType(), 0),
         "SUMMARY", summaryInfo);
     fwLeakInfo->RecordReport(fwLeakInfo->GetProcessName());
     return SUCCESSED;

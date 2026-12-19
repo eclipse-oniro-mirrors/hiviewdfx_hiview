@@ -204,17 +204,27 @@ ErrCode OOMdumpEventHandler::ReportMessage(std::shared_ptr<LeakEventInfoBase> ev
     ReportSubEvent(eventInfo);
     auto oomInfo = static_pointer_cast<OomLeakInfo>(eventInfo);
     const std::string& arktsType = oomInfo->GetArktsType();
+    std::string processName = oomInfo->GetProcessName();
+    std::string foregroundTag = DfrUtil::GetInstance().GetForegroundTag(processName);
+    std::string leakType = (arktsType == "dynamic") ? "JS_LEAK" : "JS_STAT_LEAK";
+    std::string summaryInfo = processName + foregroundTag + " leaked: " + leakType +
+        ", ARKTS_TYPE:" + oomInfo->GetArktsType() +
+        ", HEAP_TYPE:" + oomInfo->GetHeapType() +
+        ", THREAD_TYPE:" + oomInfo->GetThreadType() +
+        ", SPACE_TYPE:" + oomInfo->GetSpaceType() +
+        ", LAST_ALLOC_OBJ:" + std::to_string(oomInfo->GetLastAllocateObjectSize());
     HiSysEventWrite(HiSysEvent::Domain::RELIABILITY, "MEMORY_LEAK", HiSysEvent::EventType::FAULT,
         "PID", oomInfo->GetPid(),
         "TID", oomInfo->GetTid(),
         "HAPPEN_TIME", oomInfo->GetLeakedTime(),
         "MEMTOTAL", "0",
-        "MODULE", oomInfo->GetProcessName().empty() ? "/" : oomInfo->GetProcessName(),
+        "MODULE", processName.empty() ? "/" : processName,
         "VERSION", oomInfo->GetHapVersion().empty() ? "/" : oomInfo->GetHapVersion(),
-        "FIRST_FRAME", (arktsType == "dynamic") ? "JS_LEAK" : "JS_STAT_LEAK",
+        "FIRST_FRAME", leakType,
         "SECOND_FRAME", "OVER_LIMIT",
+        "SUMMARY", summaryInfo,
         // hask calculate by hap name and version
-        "FINGERPRINT", DfrUtil::GetInstance().CalcFingerPrint(oomInfo->GetProcessName() +
+        "FINGERPRINT", DfrUtil::GetInstance().CalcFingerPrint(processName +
             "JS_LEAK" + oomInfo->GetHapVersion() + "OVER_LIMIT", 0),
         "APP_RUNNING_ID", oomInfo->GetAppRunningId(),
         "ARKTS_TYPE", oomInfo->GetArktsType()

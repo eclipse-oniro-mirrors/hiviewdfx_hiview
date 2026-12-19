@@ -50,6 +50,10 @@ void AshmemKillLeakInfo::SysEventReport()
         "VERSION", version.empty() ? "/" : version,
         "LOG_PATH", GetFilePath() + GetFileName(),
         "APP_RUNNING_ID", appRunningId_,
+        "SUMMARY",
+        processName_ + GetForegroundTag() + " leaked: ASHMEM_QUICK_LEAK, RSS: " +
+            std::to_string(rssKB_) + "KB, ASHMEM: " + std::to_string(ashmemKB_) +
+            "KB, reason: " + killReason_,
         "FINGERPRINT",
         DfrUtil::GetInstance().CalcFingerPrint(processName_ + version + eventName_ + "OVER_LIMIT", 0));
 }

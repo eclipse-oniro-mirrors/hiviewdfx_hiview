@@ -95,6 +95,7 @@ void LiteProfiler::Report(pid_t pid, pid_t uid, std::string bundleName, std::str
 {
     HIVIEW_LOGI("ready to report lite profiler");
     std::string version = DfrUtil::GetInstance().GetApplicationVersionByUid(uid);
+    std::string foregroundTag = DfrUtil::GetInstance().GetForegroundTag(bundleName);
     HiSysEventWrite(HiSysEvent::Domain::RELIABILITY, "MEMORY_LEAK", HiSysEvent::EventType::FAULT,
         "PID", pid,
         "UID", uid,
@@ -104,6 +105,7 @@ void LiteProfiler::Report(pid_t pid, pid_t uid, std::string bundleName, std::str
         "SECOND_FRAME", LITE_DUMP_PROFILER_INFO,
         "MODULE", bundleName,
         "VERSION", version.empty() ? "/" : version,
+        "SUMMARY", bundleName + foregroundTag + " leaked: " + LITE_DUMP_PROFILER_NAME,
         "FINGERPRINT",
         DfrUtil::GetInstance().CalcFingerPrint(LITE_DUMP_PROFILER_NAME + bundleName + version +
                                                LITE_DUMP_PROFILER_INFO, 0));

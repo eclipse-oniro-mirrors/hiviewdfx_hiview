@@ -25,6 +25,7 @@ struct ProcesssKillEventParam {
     pid_t pid = 0;
     int uid = 0;
     int adj = 0;
+    int foreground = 0;
     std::string eventName;
     std::string processName;
     std::string msg;
@@ -70,6 +71,15 @@ public:
     std::string GetAppRunningId();
     void DumpDetailInfo(std::ofstream &fout, const std::string &detailInfo, const std::string &logType);
     std::string GetApplicationVersion();
+    bool IsForeground() const
+    {
+        return foreground_ != 0;
+    }
+
+    std::string GetForegroundTag() const
+    {
+        return IsForeground() ? "(foreground)" : "(background)";
+    }
 
     std::string GetFileName() override;
     virtual bool IsDumpMessage();
@@ -83,6 +93,7 @@ protected:
     pid_t pid_ { 0 };
     pid_t uid_ { 0 };
     int adj_ { 0 };
+    int foreground_ { 0 };
     std::string processName_;
     std::string killReason_;
     std::string detailMsg_;

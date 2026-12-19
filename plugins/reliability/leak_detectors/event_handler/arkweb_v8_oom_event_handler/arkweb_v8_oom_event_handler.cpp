@@ -62,13 +62,16 @@ ErrCode ArkWebV8OomEventHandler::DumpMessage(std::shared_ptr<LeakEventInfoBase> 
 ErrCode ArkWebV8OomEventHandler::ReportMessage(std::shared_ptr<LeakEventInfoBase> eventInfo)
 {
     auto arkwebV8OomInfo = static_pointer_cast<ArkWebV8OomLeakInfo>(eventInfo);
+    std::string bundleName = arkwebV8OomInfo->GetBundleName();
+    std::string foregroundTag = DfrUtil::GetInstance().GetForegroundTag(bundleName);
     HiSysEventWrite(HiSysEvent::Domain::RELIABILITY, "MEMORY_LEAK", HiSysEvent::EventType::FAULT,
         "PID", arkwebV8OomInfo->GetPid(),
         "HAPPEN_TIME", arkwebV8OomInfo->GetLeakedTime(),
-        "MODULE", arkwebV8OomInfo->GetBundleName(),
+        "MODULE", bundleName,
         "FIRST_FRAME", arkwebV8OomInfo->GetFirstFrame(),
         "SECOND_FRAME", "OVER_LIMIT",
-        "FINGERPRINT", DfrUtil::GetInstance().CalcFingerPrint(arkwebV8OomInfo->GetBundleName() +
+        "SUMMARY", bundleName + foregroundTag + " leaked: V8_JS_MEM_LEAK",
+        "FINGERPRINT", DfrUtil::GetInstance().CalcFingerPrint(bundleName +
             arkwebV8OomInfo->GetFirstFrame(), 0));
     return SUCCESSED;
 }

@@ -55,6 +55,7 @@ ProcessKillLeakInfo::ProcessKillLeakInfo(const ProcesssKillEventParam &eventPara
     pid_ = eventParam.pid;
     uid_ = eventParam.uid;
     adj_ = eventParam.adj;
+    foreground_ = eventParam.foreground;
     processName_ = eventParam.processName;
     detailMsg_ = eventParam.msg;
     killReason_ = eventParam.reason;
@@ -179,6 +180,7 @@ shared_ptr<LeakEventInfoBase> ProcessKillEventHandler::HandleMessage(SysEvent sy
         sysEvent.GetEventIntValue("PID"),
         sysEvent.GetEventIntValue("UID"),
         sysEvent.GetEventIntValue("ADJ"),
+        sysEvent.GetEventIntValue("FOREGROUND"),
         sysEvent.GetEventValue("REASON"), // eventName
         sysEvent.GetEventValue("PROCESS_NAME"),
         sysEvent.GetEventValue("MSG"),

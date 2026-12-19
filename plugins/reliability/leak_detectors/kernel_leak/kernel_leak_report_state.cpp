@@ -73,10 +73,24 @@ std::string KernelLeakReportState::GetInfoForReport(const shared_ptr<KernelLeakI
     string infoForReport = kernelInfo->GetProcessInfoReport();
     if (kernelInfo->ShouldBeKilled() == SHOULD_KILL) {
         infoForReport += "\n has killed:" + kernelInfo->GetProcessNameForKill() +
-            (FaultDetectorManager::CheckIfAppForeGround(kernelInfo->GetProcessNameForKill()) ?
-            "(foreground)" : "(background)");
+            DfrUtil::GetInstance().GetForegroundTag(kernelInfo->GetProcessNameForKill());
     }
     return infoForReport;
+}
+
+std::string KernelLeakReportState::BuildSummaryInfo(const shared_ptr<KernelLeakInfo> &kernelInfo,
+                                                    const std::string &firstFrame,
+                                                    const std::string &infoForReport)
+{
+    if (!kernelInfo->GetEventMsg().empty()) {
+        return kernelInfo->GetEventMsg() + infoForReport;
+    }
+    return kernelInfo->GetProcessNameForReport() +
+        DfrUtil::GetInstance().GetForegroundTag(kernelInfo->GetProcessNameForReport()) +
+        " leaked: " + firstFrame +
+        ", threshold: " + to_string(kernelInfo->GetMemoryLimit() / KB_PER_MB) + "MB, " +
+        "top Memory: " + to_string(kernelInfo->GetTopMemory() / KB_PER_MB) + "MB\n" +
+        infoForReport;
 }
 
 void KernelLeakReportState::HandleAppLeakReport(shared_ptr<FaultInfoBase> &faultInfo)
@@ -154,6 +168,8 @@ ErrCode KernelLeakReportState::StateProcess(shared_ptr<FaultInfoBase> &faultInfo
 
     CreateMetaInfoFile(kernelInfo, faultInfo);
 
+    std::string summaryInfo = BuildSummaryInfo(kernelInfo, firstFrame, infoForReport);
+
     HiSysEventWrite(HiSysEvent::Domain::RELIABILITY, eventName, HiSysEvent::EventType::FAULT,
         "PID", kernelInfo->GetProcessPidForReport(),
         "TELEMETRY_ID", eq.telemetryId,
@@ -166,17 +182,13 @@ ErrCode KernelLeakReportState::StateProcess(shared_ptr<FaultInfoBase> &faultInfo
         "FINGERPRINT", DfrUtil::GetInstance().CalcFingerPrint(
             kernelInfo->GetProcessNameForReport() + kernelInfo->GetVersionForReport() +
             LEAK_GRADE_STRING[kernelInfo->GetLeakGrade()] + kernelInfo->GetProcessName(), 0),
-        "FOREGROUND", (FaultDetectorManager::CheckIfAppForeGround(kernelInfo->GetProcessNameForReport()) ?
-            "YES" : "NO"),
+        "FOREGROUND", (FaultDetectorManager::CheckIfAppForeGround(
+            kernelInfo->GetProcessNameForReport()) ? "YES" : "NO"),
         "LOG_PATH", kernelInfo->GetLogPath(),
         "FOCUS_MODE", DfrUtil::GetInstance().GetFocusMode(),
         "APP_RUNNING_ID", kernelInfo->GetAppRunningId(),
         "TELEMETRY_TASK", DfrUtil::GetInstance().GetLeakTypeName(eq.faultType, eq.subLeakType),
-        "SUMMARY", kernelInfo->GetEventMsg().empty() ? (faultInfo->GetProcessName() + " leaked, " +
-            "threashold: " + to_string(kernelInfo->GetMemoryLimit() / KB_PER_MB) + "MB, " +
-            "top Memory: "+ to_string(kernelInfo->GetTopMemory() / KB_PER_MB) + "MB\n" +
-            infoForReport) : kernelInfo->GetEventMsg() + infoForReport
-    );
+        "SUMMARY", summaryInfo);
     kernelInfo->RecordReport();
     HandleAppLeakReport(faultInfo);
     return ChangeNextState(faultInfo, detectorObj);
