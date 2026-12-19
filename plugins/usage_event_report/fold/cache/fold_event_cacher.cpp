@@ -428,7 +428,16 @@ void FoldEventCacher::UpdateFoldStatus(int32_t status)
 
 void FoldEventCacher::UpdateVhMode(int32_t mode)
 {
+#if FOLD_PC_COUNT_DURATION_ENABLE
+    int32_t actual = FoldCommonUtils::GetVhMode();
+    if (actual != mode) {
+        HIVIEW_LOGI("vhMode event=%{public}d mismatch actual=%{public}d, ignore event", mode, actual);
+        return;
+    }
     vhMode_ = mode;
+#else
+    vhMode_ = mode;
+#endif // FOLD_PC_COUNT_DURATION_ENABLE
 }
 
 void FoldEventCacher::UpdateMultiWindowInfos(uint8_t multiNum, const std::string& multiWindow)
