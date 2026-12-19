@@ -66,6 +66,13 @@ ErrCode NotifyLeakReportState::StateProcess(shared_ptr<FaultInfoBase> &faultInfo
     EventQuota eq = notifyInfo->GetEventQuota();
     HandleParam(faultInfo, secondFrame);
 
+    std::string foregroundTag = DfrUtil::GetInstance().GetForegroundTag(faultInfo->GetProcessName());
+    std::string summaryInfo = faultInfo->GetProcessName() + foregroundTag +
+        " leaked: " + NOTIFY_TYPE_STRING[notifyInfo->GetNotifyType()] +
+        ", threshold: " + std::to_string(notifyInfo->GetLimitSize()) +
+        ", live object: " + std::to_string(notifyInfo->GetLiveObjectSize()) +
+        "\n" + notifyInfo->GetLeakStack();
+
     int ret = HiSysEventWrite(HiSysEvent::Domain::RELIABILITY, "MEMORY_LEAK", HiSysEvent::EventType::FAULT,
         "PID", faultInfo->GetPid(),
         "TELEMETRY_ID", eq.telemetryId,
@@ -84,8 +91,7 @@ ErrCode NotifyLeakReportState::StateProcess(shared_ptr<FaultInfoBase> &faultInfo
         "FOCUS_MODE", DfrUtil::GetInstance().GetFocusMode(),
         "APP_RUNNING_ID", faultInfo->GetAppRunningId(),
         "TELEMETRY_TASK", DfrUtil::GetInstance().GetLeakTypeName(eq.faultType, eq.subLeakType),
-        "SUMMARY", notifyInfo->GetLeakStack()
-    );
+        "SUMMARY", summaryInfo);
     if (ret < 0) {
         HIVIEW_LOGE("HiSysEventWrite failed, ret=%{public}d", ret);
     }

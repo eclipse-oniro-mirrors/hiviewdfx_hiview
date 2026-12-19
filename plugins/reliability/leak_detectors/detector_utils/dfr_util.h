@@ -299,6 +299,7 @@ public:
     void RemoveAllFilesInDir(const std::string &path);
     pid_t GetProcessUid(pid_t pid);
     std::string GetApplicationNameByUid(pid_t uid);
+    std::string GetForegroundTag(const std::string &name);
     std::string GetApplicationVersionByPid(pid_t pid);  // get app version
     std::string GetApplicationVersionByUid(pid_t uid);
     bool IsBetaVersion();

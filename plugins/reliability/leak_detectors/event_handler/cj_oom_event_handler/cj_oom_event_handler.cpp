@@ -77,9 +77,10 @@ ErrCode CjOomEventHandler::ReportMessage(std::shared_ptr<LeakEventInfoBase> even
         HIVIEW_LOGE("ReportMessage cjOomInfo is null");
         return FAILURE;
     }
-    std::string summaryInfo = "CJ_OOM PROCESS:" + cjOomInfo->GetProcessName() +
-                              " TYPE:" + cjOomInfo->GetType() +
-                              " ID:" + cjOomInfo->GetAppRunningUniqueId();
+    std::string foregroundTag = DfrUtil::GetInstance().GetForegroundTag(cjOomInfo->GetProcessName());
+    std::string summaryInfo = cjOomInfo->GetProcessName() + foregroundTag +
+                              " leaked: CJ_OOM, TYPE:" + cjOomInfo->GetType() +
+                              ", ID:" + cjOomInfo->GetAppRunningUniqueId();
     HiSysEventWrite(HiSysEvent::Domain::RELIABILITY, "MEMORY_LEAK", HiSysEvent::EventType::FAULT,
         "PID", cjOomInfo->GetPid(),
         "TID", cjOomInfo->GetTid(),

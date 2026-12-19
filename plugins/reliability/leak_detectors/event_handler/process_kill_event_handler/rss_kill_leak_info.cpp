@@ -191,8 +191,17 @@ void RssKillLeakInfo::SysEventReport()
         "SECOND_FRAME", "OVER_LIMIT",
         "MODULE", processName_,
         "VERSION", version.empty() ? "/" : version,
-        "LOGPATH", GetFilePath() + GetFileName(),
-        "SUMMARY", GetDetailMsg(),
+        "LOG_PATH", GetFilePath() + GetFileName(),
+        "SUMMARY",
+        processName_ + GetForegroundTag() + " leaked: RSS_LEAK, RSS: " +
+            std::to_string(rss_) + "KB, NATIVE_HEAP: " + std::to_string(rssInfo_.nativeHeap) +
+            "KB, HAP: " + std::to_string(rssInfo_.hap) +
+            "KB, STACK: " + std::to_string(rssInfo_.stack) +
+            "KB, DB: " + std::to_string(rssInfo_.db) +
+            "KB, SO: " + std::to_string(rssInfo_.so) +
+            "KB, ASHMEM: " + std::to_string(rssInfo_.ashmem) +
+            "KB, ARKTS_HEAP: " + std::to_string(rssInfo_.arktsHeap) +
+            "KB, reason: " + killReason_,
         "APP_RUNNING_ID", appRunningId_,
         "FINGERPRINT",
         DfrUtil::GetInstance().CalcFingerPrint(processName_ + version + eventName_ + "OVER_LIMIT", 0));

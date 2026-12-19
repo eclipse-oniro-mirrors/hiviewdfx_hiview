@@ -101,6 +101,11 @@ void StabilityCheckKillLeakInfo::SysEventReport()
         "VERSION", version.empty() ? "/" : version,
         "LOG_PATH", GetFilePath() + GetFileName(),
         "APP_RUNNING_ID", appRunningId_,
+        "SUMMARY",
+        processName_ + GetForegroundTag() + " leaked: " + leakType_ +
+            ", DMA: " + std::to_string(dmaKB_) + "KB, GPU: " + std::to_string(gpuKB_) +
+            "KB, RSS: " + std::to_string(rssKB_) + "KB, MAX_TYPE: " + maxMemTypeStr_ +
+            ", reason: " + killReason_,
         "FINGERPRINT",
         DfrUtil::GetInstance().CalcFingerPrint(processName_ + version + eventName_ +
                                                "STABILITY_CHECK_KILL, OVER_LIMIT", 0));

@@ -73,8 +73,9 @@ ErrCode JsvmOomEventHandler::DumpMessage(std::shared_ptr<LeakEventInfoBase> even
 ErrCode JsvmOomEventHandler::ReportMessage(std::shared_ptr<LeakEventInfoBase> eventInfo)
 {
     auto jsvmOomInfo = static_pointer_cast<JsvmOomLeakInfo>(eventInfo);
-    std::string summaryInfo = "JSVM_OOM PROCESS:" + jsvmOomInfo->GetProcessName() +
-                              " DUMPJSONHEAP:" + jsvmOomInfo->GetDumpJsonHeap();
+    std::string foregroundTag = DfrUtil::GetInstance().GetForegroundTag(jsvmOomInfo->GetProcessName());
+    std::string summaryInfo = jsvmOomInfo->GetProcessName() + foregroundTag +
+                              " leaked: JSVM_OOM, DUMPJSONHEAP:" + jsvmOomInfo->GetDumpJsonHeap();
     int32_t ret = HiSysEventWrite(HiSysEvent::Domain::RELIABILITY, "MEMORY_LEAK", HiSysEvent::EventType::FAULT,
         "PID", jsvmOomInfo->GetPid(),
         "TIME", jsvmOomInfo->GetTime(),

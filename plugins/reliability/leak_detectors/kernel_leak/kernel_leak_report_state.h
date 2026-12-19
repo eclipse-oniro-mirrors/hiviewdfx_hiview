@@ -39,6 +39,8 @@ private:
     void ReportGpuRsSubEvent(std::shared_ptr<FaultInfoBase> &faultInfo);
     std::string GetSecondFrame(const std::shared_ptr<KernelLeakInfo> &kernelInfo, FaultStateType curState);
     std::string GetInfoForReport(const std::shared_ptr<KernelLeakInfo> &kernelInfo);
+    std::string BuildSummaryInfo(const std::shared_ptr<KernelLeakInfo> &kernelInfo,
+                                 const std::string &firstFrame, const std::string &infoForReport);
     void CreateMetaInfoFile(const std::shared_ptr<KernelLeakInfo> &kernelInfo,
                            const std::shared_ptr<FaultInfoBase> &faultInfo);
 };

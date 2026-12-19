@@ -48,8 +48,11 @@ void GpuKillLeakInfo::SysEventReport()
         "SECOND_FRAME", "OVER_LIMIT",
         "MODULE", processName_,
         "VERSION", version.empty() ? "/" : version,
-        "LOGPATH", GetFilePath() + GetFileName(),
+        "LOG_PATH", GetFilePath() + GetFileName(),
         "APP_RUNNING_ID", appRunningId_,
+        "SUMMARY",
+        processName_ + GetForegroundTag() + " leaked: GPU_QUICK_LEAK, GPU: " +
+            std::to_string(gpuKB_) + "KB, reason: " + killReason_,
         "FINGERPRINT",
         DfrUtil::GetInstance().CalcFingerPrint(processName_ + version + eventName_ + "OVER_LIMIT", 0));
 }

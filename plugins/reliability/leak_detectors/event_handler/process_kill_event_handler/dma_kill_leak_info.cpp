@@ -47,6 +47,9 @@ void DmaKillLeakInfo::SysEventReport()
         "VERSION", version.empty() ? "/" : version,
         "LOG_PATH", GetFilePath() + GetFileName(),
         "APP_RUNNING_ID", appRunningId_,
+        "SUMMARY",
+        processName_ + GetForegroundTag() + " leaked: DMA_QUICK_LEAK, ION: " +
+            std::to_string(dmabufSizeKB_) + "KB, reason: " + killReason_,
         "FINGERPRINT",
         DfrUtil::GetInstance().CalcFingerPrint(processName_ + version + eventName_ + "OVER_LIMIT", 0));
 }
