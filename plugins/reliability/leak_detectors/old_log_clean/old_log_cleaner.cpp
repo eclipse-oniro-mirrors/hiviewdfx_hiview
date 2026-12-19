@@ -804,8 +804,12 @@ uint64_t OldLogCleaner::CalcFolderSizeExcludingRawheap()
         return totalSize;
     }
     for (const auto &filePath : filePathList) {
-        string fileName = filePath.substr(filePath.find_last_of('/') + 1);
-        string dirPath = filePath.substr(0, filePath.find_last_of('/'));
+        size_t slashPos = filePath.find_last_of('/');
+        if (slashPos == string::npos) {
+            continue;
+        }
+        string fileName = filePath.substr(slashPos + 1);
+        string dirPath = filePath.substr(0, slashPos);
         LogType logType = GetLogType(fileName, dirPath);
         if (logType != LogType::RAWHEAP && logType != LogType::HIDUMPER_RAWHEAP) {
             continue;
@@ -999,8 +1003,13 @@ void OldLogCleaner::DeleteLogFile(const std::string &filePath)
     if (filePath.empty() || access(filePath.c_str(), F_OK) != 0) {
         return;
     }
-    string dirPath = filePath.substr(0, filePath.find_last_of('/'));
-    string fileName = filePath.substr(filePath.find_last_of('/') + 1);
+    size_t slashPos = filePath.find_last_of('/');
+    if (slashPos == string::npos) {
+        HIVIEW_LOGE("invalid file path: %{public}s", filePath.c_str());
+        return;
+    }
+    string dirPath = filePath.substr(0, slashPos);
+    string fileName = filePath.substr(slashPos + 1);
     LogType logType = GetLogType(fileName, dirPath);
     if (remove(filePath.c_str()) == 0) {
         HIVIEW_LOGI("Send-then-delete: removed %{public}s file: %{public}s", LOG_TYPE_NAME[logType], filePath.c_str());

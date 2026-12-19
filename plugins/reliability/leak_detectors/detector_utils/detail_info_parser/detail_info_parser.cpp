@@ -246,8 +246,8 @@ static void AssignGpuMemoryByHookMap(const string &line, const unordered_map<str
         if (fieldIt == GpuTypeMap.end()) {
             continue;
         }
-        int32_t totalBytes = static_cast<int32_t>(DfrUtil::GetInstance().GetDegital(line, "Total memory: ", ")"));
-        detailGpuInfo.*(fieldIt->second) = totalBytes >> BYTE_TO_KB_SHIFT;
+        uint64_t totalBytes = DfrUtil::GetInstance().GetDegital(line, "Total memory: ", ")");
+        detailGpuInfo.*(fieldIt->second) = static_cast<int32_t>(totalBytes >> BYTE_TO_KB_SHIFT);
     }
 }
 

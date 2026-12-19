@@ -185,6 +185,10 @@ bool NotifyLeakDetector::ParseNotifyType(const string &fileName, NotifyType &typ
 {
     HIVIEW_LOGD("new notify file: %{public}s", fileName.c_str());
     vector<string> splitedNames = DfrUtil::GetInstance().Split(fileName, '-');
+    if (splitedNames.empty()) {
+        HIVIEW_LOGE("invalid notify file name: %{public}s", fileName.c_str());
+        return false;
+    }
     const string &typeName = splitedNames[0];
 
     if (typeName == KMPHEAP_PREFIX) {
