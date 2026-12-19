@@ -14,6 +14,10 @@
  */
 #include "dfr_zip_util.h"
 
+#include <cerrno>
+#include <cstdio>
+#include <ctime>
+#include <sys/stat.h>
 #include <zlib.h>
 #include <zip.h>
 #include <securec.h>
@@ -28,6 +32,26 @@ using namespace std;
 
 namespace {
 constexpr int FILE_PATH_LENGTH = 100 * 1024;
+constexpr int BASE_YEAR = 1900;
+
+void SetZipFileInfoTime(zip_fileinfo &zipInfo, time_t mtime)
+{
+    time_t timestamp = mtime;
+    if (timestamp <= 0) {
+        timestamp = std::time(nullptr);
+    }
+    struct tm localTime = {};
+    if (localtime_r(&timestamp, &localTime) == nullptr) {
+        return;
+    }
+    zipInfo.tmz_date.tm_sec = localTime.tm_sec;
+    zipInfo.tmz_date.tm_min = localTime.tm_min;
+    zipInfo.tmz_date.tm_hour = localTime.tm_hour;
+    zipInfo.tmz_date.tm_mday = localTime.tm_mday;
+    zipInfo.tmz_date.tm_mon = localTime.tm_mon;
+    // minizip converts tm_year to dos date by subtracting 1980, so full year is required
+    zipInfo.tmz_date.tm_year = localTime.tm_year + BASE_YEAR;
+}
 }
 
 zipFile DfrZipUtil::CreateZipFile(const string &zipPath)
@@ -72,6 +96,14 @@ bool DfrZipUtil::AddFileInZip(zipFile zipfile, string file, const string &dstFil
     if (srcFp == nullptr) {
         HIVIEW_LOGE("srcFp is nullptr");
         return false;
+    }
+
+    struct stat statBuf = {};
+    if (fstat(fileno(srcFp), &statBuf) == 0) {
+        SetZipFileInfoTime(zipInfo, statBuf.st_mtime);
+    } else {
+        HIVIEW_LOGW("fstat failed, use current time, file:%{public}s, errno:%{public}d.", file.c_str(), errno);
+        SetZipFileInfoTime(zipInfo, 0);
     }
 
     zipOpenNewFileInZip(zipfile, srcFileName.c_str(), &zipInfo, NULL, 0, NULL, 0, NULL, Z_DEFLATED,
