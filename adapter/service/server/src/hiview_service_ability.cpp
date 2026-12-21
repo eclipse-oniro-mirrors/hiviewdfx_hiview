@@ -83,14 +83,13 @@ bool HasAccessPermission(const std::string& permission)
     return false;
 }
 
-bool IsSafePath(const std::string& basePath, const std::string& fullPath)
+bool IsSafePath(const std::string& basePath, const std::string& fullPath, std::string& realFullPath)
 {
     std::string realBasePath;
     if (!FileUtil::PathToRealPath(basePath, realBasePath)) {
         HIVIEW_LOGE("real basePath failed.");
         return false;
     }
-    std::string realFullPath;
     if (!FileUtil::PathToRealPath(fullPath, realFullPath)) {
         HIVIEW_LOGE("real fullPath failed.");
         return false;
@@ -288,20 +287,22 @@ ErrCode HiviewServiceAbility::CopyOrMoveFile(
         return HiviewNapiErrCode::ERR_DEFAULT;
     }
     std::string sourceFile = configInfoPtr->path + logName;
-    if (!IsSafePath(configInfoPtr->path, sourceFile)) {
+    std::string realSource;
+    if (!IsSafePath(configInfoPtr->path, sourceFile, realSource)) {
         HIVIEW_LOGW("invalid logName.");
         return HiviewNapiErrCode::ERR_SOURCE_FILE_NOT_EXIST;
     }
-    if (!FileUtil::FileExists(sourceFile)) {
+    if (!FileUtil::FileExists(realSource)) {
         HIVIEW_LOGW("file not exist.");
         return HiviewNapiErrCode::ERR_SOURCE_FILE_NOT_EXIST;
     }
-    if (!dest.empty() && !IsSafePath(sandboxPath, sandboxPath + "/" + dest)) {
+    std::string sandboxRealPath;
+    if (!dest.empty() && !IsSafePath(sandboxPath, sandboxPath + "/" + dest, sandboxRealPath)) {
         HIVIEW_LOGW("invalid dest dir.");
         return HiviewNapiErrCode::ERR_DEFAULT;
     }
     std::string fullPath = ComposeFilePath(sandboxPath, dest, logName);
-    ErrCode ret = isMove ? service->Move(sourceFile, fullPath) : service->Copy(sourceFile, fullPath);
+    ErrCode ret = isMove ? service->Move(realSource, fullPath) : service->Copy(realSource, fullPath);
     if (ret == 0 && lchown(fullPath.c_str(), uid, uid) != 0) {
         HIVIEW_LOGW("fail to change file owner and group:%{public}d, uid:%{public}d", errno, uid);
     }
@@ -328,15 +329,16 @@ ErrCode HiviewServiceAbility::Remove(const std::string& logType, const std::stri
         return HiviewNapiErrCode::ERR_INNER_READ_ONLY;
     }
     std::string sourceFile = configInfoPtr->path + logName;
-    if (!IsSafePath(configInfoPtr->path, sourceFile)) {
+    std::string realSource;
+    if (!IsSafePath(configInfoPtr->path, sourceFile, realSource)) {
         HIVIEW_LOGW("invalid logName.");
         return HiviewNapiErrCode::ERR_SOURCE_FILE_NOT_EXIST;
     }
-    if (!FileUtil::FileExists(sourceFile)) {
+    if (!FileUtil::FileExists(realSource)) {
         HIVIEW_LOGW("file not exist.");
         return HiviewNapiErrCode::ERR_SOURCE_FILE_NOT_EXIST;
     }
-    return service->Remove(sourceFile);
+    return service->Remove(realSource);
 }
 
 void HiviewServiceAbility::OnDump()

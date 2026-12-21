@@ -189,7 +189,7 @@ void HiviewService::PrintUsage(int fd) const
 
 int32_t HiviewService::CopyFile(const std::string& srcFilePath, const std::string& destFilePath)
 {
-    int srcFd = open(srcFilePath.c_str(), O_RDONLY);
+    int srcFd = open(srcFilePath.c_str(), O_RDONLY | O_NOFOLLOW);
     if (srcFd == -1) {
         HIVIEW_LOGE("failed to open source file");
         return ERR_DEFAULT;
