@@ -50,6 +50,9 @@
 namespace OHOS {
 namespace HiviewDFX {
 DEFINE_LOG_LABEL(0xD002D11, "Faultlogger");
+#undef LOG_DOMAIN
+#define LOG_DOMAIN 0xD002D11
+#define FDSAN_TAG_A 1
 
 namespace {
 constexpr uintptr_t OFFSET_HEAD = 0x4;                          // head offset
@@ -357,24 +360,20 @@ std::vector<MapInfo> FaultLogSanitizer::LoadMaps(std::ifstream& file)
 
 bool FaultLogSanitizer::OpenTempFile(const std::string& tempPath, FILE*& fp, int& tempFileFd)
 {
-    // If open is used, it needs to be used with fdsAN_CLOSE_WITH_TAG. Changed to fopen
-    fp = fopen(tempPath.c_str(), "w");
+    uint64_t newTag = (static_cast<uint64_t>(LOG_DOMAIN) << 32) | FDSAN_TAG_A;
+    int fd = open(tempPath.c_str(), O_CREAT | O_WRONLY | O_TRUNC | O_NOFOLLOW, DEFAULT_LOG_FILE_MODE);
+    if (fd < 0) {
+        HIVIEW_LOGE("Failed to open temp file: %{public}s, err: %{public}s", tempPath.c_str(), strerror(errno));
+        return false;
+    }
+    fdsan_exchange_owner_tag(fd, 0, newTag);
+    fp = fdopen(fd, "w");
     if (fp == nullptr) {
-        HIVIEW_LOGE("Failed to open temp file: %{public}s", tempPath.c_str());
+        HIVIEW_LOGE("Failed to fdopen temp file: %{public}s, err: %{public}s", tempPath.c_str(), strerror(errno));
+        fdsan_close_with_tag(fd, newTag);
         return false;
     }
-    // Restrict fopen-created file permissions to 0644
-    if (chmod(tempPath.c_str(), DEFAULT_LOG_FILE_MODE) != 0) {
-        HIVIEW_LOGE("Failed to chmod temp file: %{public}s, err: %{public}s", tempPath.c_str(), strerror(errno));
-        (void)fclose(fp);
-        return false;
-    }
-    tempFileFd = fileno(fp);
-    if (tempFileFd < 0) {
-        HIVIEW_LOGE("Failed to get file descriptor from FILE pointer, err: %{public}s", strerror(errno));
-        (void)fclose(fp);
-        return false;
-    }
+    tempFileFd = fd;
     return true;
 }
 
@@ -549,32 +548,37 @@ bool FaultLogSanitizer::WriteStackInfo(const WriteStackInfoParams& params)
 bool FaultLogSanitizer::ParseSanitizerStackInfo(const std::string& moduleName,
     const std::string& path, bool needTranslate)
 {
+    std::string realPath;
+    if (!FileUtil::PathToRealPath(path, realPath)) {
+        HIVIEW_LOGE("Failed to get real path: %{public}s, err: %{public}s", path.c_str(), strerror(errno));
+        return false;
+    }
     // If the file size is too large, stack unwinding during faultlog processing may encounter issues
-    auto fileSize = FileUtil::GetFileSize(path);
+    auto fileSize = FileUtil::GetFileSize(realPath);
     if (fileSize > ARKTS_STACK_MAX_FILE_SIZE) {
         HIVIEW_LOGE("File size exceeds limit, path: %{public}s, size: %{public}" PRIu64,
-                    path.c_str(), fileSize);
+                    realPath.c_str(), fileSize);
         return false;
     }
-    std::ifstream srcLogFile(path);
+    std::ifstream srcLogFile(realPath);
     if (!srcLogFile.is_open()) {
-        HIVIEW_LOGE("Failed to open src file: %{public}s", path.c_str());
+        HIVIEW_LOGE("Failed to open src file: %{public}s", realPath.c_str());
         return false;
     }
-    std::string tempPath = path + ".tmp";
+    std::string tempPath = realPath + ".tmp";
     FILE* fp = nullptr;
     int tempFileFd = -1;
     if (!OpenTempFile(tempPath, fp, tempFileFd)) {
         srcLogFile.close();
         return false;
     }
-    WriteStackInfoParams params = {moduleName, path, tempPath, srcLogFile, tempFileFd, needTranslate};
+    WriteStackInfoParams params = {moduleName, realPath, tempPath, srcLogFile, tempFileFd, needTranslate};
     if (!WriteStackInfo(params)) {
         (void)fclose(fp);
         return false;
     }
     (void)fclose(fp);
-    return FileUtil::RenameFile(tempPath.c_str(), path.c_str());
+    return FileUtil::RenameFile(tempPath.c_str(), realPath.c_str());
 }
 
 bool FaultLogSanitizer::ForkProcessParseStackInfo(const std::string& moduleName, const std::string& path)
