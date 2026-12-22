@@ -113,7 +113,7 @@ void StabilityCheckKillLeakInfo::SysEventReport()
 
 void StabilityCheckKillLeakInfo::AppEventReport()
 {
-    HIVIEW_LOGI("AppEventReport temporarily disabled");
+    HIVIEW_LOGW("AppEventReport temporarily disabled");
 }
 
 void StabilityCheckKillLeakInfo::SubSysEventReport()
