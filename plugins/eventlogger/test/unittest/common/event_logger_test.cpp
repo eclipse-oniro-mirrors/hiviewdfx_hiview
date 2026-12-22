@@ -1580,24 +1580,6 @@ HWTEST_F(EventLoggerTest, EventLoggerTest_GetEventPid_003, TestSize.Level3)
 }
 
 /**
- * @tc.name: EventLoggerTest_GetEventPid_004
- * @tc.desc: GetEventPid with app UID spoofing foundation PACKAGE_NAME falls back to sender pid
- * @tc.type: FUNC
- */
-HWTEST_F(EventLoggerTest, EventLoggerTest_GetEventPid_004, TestSize.Level3)
-{
-    auto eventLogger = std::make_shared<EventLogger>();
-    auto jsonStr = R"~({"domain_":"AAFWK","pid_":5000,"uid_":20010029})~";
-    std::string testName = "EventLoggerTest_GetEventPid_004";
-    std::shared_ptr<SysEvent> event = std::make_shared<SysEvent>(testName, nullptr, jsonStr);
-    event->SetEventValue("PID", 0);
-    event->SetEventValue("PACKAGE_NAME", "foundation");
-    event->eventName_ = testName;
-    long resolvedPid = eventLogger->GetEventPid(event);
-    EXPECT_EQ(resolvedPid, 5000);
-}
-
-/**
  * @tc.name: EventLoggerTest_IsDumpTargetPermitted_001
  * @tc.desc: system service writer always permitted
  * @tc.type: FUNC

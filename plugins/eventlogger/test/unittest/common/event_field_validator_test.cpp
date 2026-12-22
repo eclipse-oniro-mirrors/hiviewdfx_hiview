@@ -646,10 +646,10 @@ HWTEST_F(EventFieldValidatorTest, CheckIdentityFields_010, TestSize.Level3)
 }
 
 /**
- * @tc.name: CheckThreadBlockEventsPid_001
+ * @tc.name: CheckThreadBlockEvents_001
  * @tc.desc: BUSSINESS_THREAD_BLOCK_6S from non-foundation sender with matching PID passes
  */
-HWTEST_F(EventFieldValidatorTest, CheckThreadBlockEventsPid_001, TestSize.Level3)
+HWTEST_F(EventFieldValidatorTest, CheckThreadBlockEvents_001, TestSize.Level3)
 {
     auto event = BuildEvent("AAFWK", "BUSSINESS_THREAD_BLOCK_6S", APP_PID, APP_UID,
         "\"PID\":3328,\"UID\":20010029");
@@ -658,10 +658,10 @@ HWTEST_F(EventFieldValidatorTest, CheckThreadBlockEventsPid_001, TestSize.Level3
 }
 
 /**
- * @tc.name: CheckThreadBlockEventsPid_002
+ * @tc.name: CheckThreadBlockEvents_002
  * @tc.desc: BUSSINESS_THREAD_BLOCK_6S from non-foundation sender with PID=0 rejected
  */
-HWTEST_F(EventFieldValidatorTest, CheckThreadBlockEventsPid_002, TestSize.Level3)
+HWTEST_F(EventFieldValidatorTest, CheckThreadBlockEvents_002, TestSize.Level3)
 {
     auto event = BuildEvent("AAFWK", "BUSSINESS_THREAD_BLOCK_6S", APP_PID, APP_UID,
         "\"UID\":20010029");
@@ -670,10 +670,10 @@ HWTEST_F(EventFieldValidatorTest, CheckThreadBlockEventsPid_002, TestSize.Level3
 }
 
 /**
- * @tc.name: CheckThreadBlockEventsPid_003
+ * @tc.name: CheckThreadBlockEvents_003
  * @tc.desc: BUSSINESS_THREAD_BLOCK_6S from non-foundation sender with mismatched PID rejected
  */
-HWTEST_F(EventFieldValidatorTest, CheckThreadBlockEventsPid_003, TestSize.Level3)
+HWTEST_F(EventFieldValidatorTest, CheckThreadBlockEvents_003, TestSize.Level3)
 {
     auto event = BuildEvent("AAFWK", "BUSSINESS_THREAD_BLOCK_6S", APP_PID, APP_UID,
         "\"PID\":9999,\"UID\":20010029");
@@ -682,10 +682,10 @@ HWTEST_F(EventFieldValidatorTest, CheckThreadBlockEventsPid_003, TestSize.Level3
 }
 
 /**
- * @tc.name: CheckThreadBlockEventsPid_004
+ * @tc.name: CheckThreadBlockEvents_004
  * @tc.desc: BUSSINESS_THREAD_BLOCK_3S from non-foundation sender with PID=0 rejected
  */
-HWTEST_F(EventFieldValidatorTest, CheckThreadBlockEventsPid_004, TestSize.Level3)
+HWTEST_F(EventFieldValidatorTest, CheckThreadBlockEvents_004, TestSize.Level3)
 {
     auto event = BuildEvent("AAFWK", "BUSSINESS_THREAD_BLOCK_3S", APP_PID, APP_UID,
         "\"UID\":20010029");
@@ -694,10 +694,10 @@ HWTEST_F(EventFieldValidatorTest, CheckThreadBlockEventsPid_004, TestSize.Level3
 }
 
 /**
- * @tc.name: CheckThreadBlockEventsPid_005
+ * @tc.name: CheckThreadBlockEvents_005
  * @tc.desc: BUSINESS_INPUT_BLOCK from non-foundation sender with PID=0 rejected
  */
-HWTEST_F(EventFieldValidatorTest, CheckThreadBlockEventsPid_005, TestSize.Level3)
+HWTEST_F(EventFieldValidatorTest, CheckThreadBlockEvents_005, TestSize.Level3)
 {
     auto event = BuildEvent("AAFWK", "BUSINESS_INPUT_BLOCK", APP_PID, APP_UID,
         "\"UID\":20010029");
@@ -706,10 +706,10 @@ HWTEST_F(EventFieldValidatorTest, CheckThreadBlockEventsPid_005, TestSize.Level3
 }
 
 /**
- * @tc.name: CheckThreadBlockEventsPid_006
+ * @tc.name: CheckThreadBlockEvents_006
  * @tc.desc: BUSSINESS_THREAD_BLOCK_3S from non-foundation sender with matching PID passes
  */
-HWTEST_F(EventFieldValidatorTest, CheckThreadBlockEventsPid_006, TestSize.Level3)
+HWTEST_F(EventFieldValidatorTest, CheckThreadBlockEvents_006, TestSize.Level3)
 {
     auto event = BuildEvent("AAFWK", "BUSSINESS_THREAD_BLOCK_3S", APP_PID, APP_UID,
         "\"PID\":3328,\"UID\":20010029");
@@ -718,10 +718,10 @@ HWTEST_F(EventFieldValidatorTest, CheckThreadBlockEventsPid_006, TestSize.Level3
 }
 
 /**
- * @tc.name: CheckThreadBlockEventsPid_007
+ * @tc.name: CheckThreadBlockEvents_007
  * @tc.desc: BUSINESS_INPUT_BLOCK from non-foundation sender with matching PID passes
  */
-HWTEST_F(EventFieldValidatorTest, CheckThreadBlockEventsPid_007, TestSize.Level3)
+HWTEST_F(EventFieldValidatorTest, CheckThreadBlockEvents_007, TestSize.Level3)
 {
     auto event = BuildEvent("AAFWK", "BUSINESS_INPUT_BLOCK", APP_PID, APP_UID,
         "\"PID\":3328,\"UID\":20010029");
@@ -730,13 +730,55 @@ HWTEST_F(EventFieldValidatorTest, CheckThreadBlockEventsPid_007, TestSize.Level3
 }
 
 /**
- * @tc.name: CheckThreadBlockEventsPid_008
- * @tc.desc: non-thread-block event from untrusted sender with PID=0 still passes CheckThreadBlockEventsPid
+ * @tc.name: CheckThreadBlockEvents_008
+ * @tc.desc: FREEZE_HALF_HIVIEW_LOG is not a thread block event, passes CheckThreadBlockEvents
  */
-HWTEST_F(EventFieldValidatorTest, CheckThreadBlockEventsPid_008, TestSize.Level3)
+HWTEST_F(EventFieldValidatorTest, CheckThreadBlockEvents_008, TestSize.Level3)
 {
     auto event = BuildEvent("AAFWK", "FREEZE_HALF_HIVIEW_LOG", APP_PID, APP_UID,
         "\"UID\":20010029");
     ASSERT_TRUE(event != nullptr);
-    EXPECT_TRUE(EventFieldValidator::CheckThreadBlockEventsPid(event));
+    EXPECT_TRUE(EventFieldValidator::CheckThreadBlockEvents(event));
+}
+
+/**
+ * @tc.name: CheckThreadBlockEvents_009
+ * @tc.desc: UI_BLOCK_6S from non-foundation sender with PID=0 rejected
+ */
+HWTEST_F(EventFieldValidatorTest, CheckThreadBlockEvents_009, TestSize.Level3)
+{
+    auto event = BuildEvent("ACE", "UI_BLOCK_6S", APP_PID, APP_UID,
+        "\"UID\":20010029");
+    ASSERT_TRUE(event != nullptr);
+    EXPECT_FALSE(EventFieldValidator::CheckThreadBlockEvents(event));
+}
+
+/**
+ * @tc.name: CheckThreadBlockEvents_010
+ * @tc.desc: UI_BLOCK_3S from non-foundation sender with matching PID passes
+ */
+HWTEST_F(EventFieldValidatorTest, CheckThreadBlockEvents_010, TestSize.Level3)
+{
+    auto event = BuildEvent("ACE", "UI_BLOCK_3S", APP_PID, APP_UID,
+        "\"PID\":3328,\"UID\":20010029");
+    ASSERT_TRUE(event != nullptr);
+    EXPECT_TRUE(EventFieldValidator::CheckThreadBlockEvents(event));
+}
+
+/**
+ * @tc.name: CheckAppFreezeIdentity_001
+ * @tc.desc: empty packageName passes (no identity to check)
+ */
+HWTEST_F(EventFieldValidatorTest, CheckAppFreezeIdentity_001, TestSize.Level3)
+{
+    EXPECT_TRUE(EventFieldValidator::CheckAppFreezeIdentity(APP_UID, ""));
+}
+
+/**
+ * @tc.name: CheckAppFreezeIdentity_002
+ * @tc.desc: app uid with packageName passes when bundle name cannot be resolved
+ */
+HWTEST_F(EventFieldValidatorTest, CheckAppFreezeIdentity_002, TestSize.Level3)
+{
+    EXPECT_TRUE(EventFieldValidator::CheckAppFreezeIdentity(APP_UID, "com.test.app"));
 }
