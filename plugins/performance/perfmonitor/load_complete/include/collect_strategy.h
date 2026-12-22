@@ -117,7 +117,8 @@ private:
     int64_t CalcTransitionDeadline() const;
     ImageStatsResult CollectImageStats(const ImageStatsFilter& filter) const;
     WebStatsResult CollectWebStats() const;
-    static uint32_t BuildComponentInfoBitmask(bool isIncludeWeb, bool imageTimeout, bool webTimeout);
+    static uint32_t BuildComponentInfoBitmask(bool isIncludeWeb, bool imageTimeout, bool webTimeout,
+        bool noImageCollected);
     static bool ShouldCountDeletedVisible(const CompleteComponentInfo& info, const ImageStatsFilter& filter);
     static void UpdateLastLoad(const CompleteComponentInfo& info, int32_t imageId,
         int64_t& lastLoadComponent, int32_t& lastImageId);

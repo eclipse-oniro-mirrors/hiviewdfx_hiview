@@ -19,6 +19,7 @@
 #include <mutex>
 
 #include "collect_strategy.h"
+#include "input_monitor.h"
 #include "perf_model.h"
 #include "perf_reporter.h"
 #include "perf_trace.h"
@@ -30,6 +31,8 @@ namespace {
 constexpr int64_t FIRST_TIMEOUT_DURATION_MS = 3000000;
 constexpr int64_t SECOND_TIMEOUT_DURATION_MS = 2000000;
 constexpr int64_t PAGE_LOAD_TIME_THRESHOLD = 100;
+// webload 到 startCollection 之间的最大允许间距
+constexpr int64_t WEBLOAD_INJECTION_THRESHOLD_MS = 100;
 } // namespace
  
 namespace OHOS::HiviewDFX {
@@ -147,10 +150,7 @@ void LoadCompleteMonitor::FinishCollectTaskOnSecondTimeout()
     // 无值 → 使用 firstContentPaintTime 作为 Web 加载完成时间（已在 result 中）
     if (collectStrategy_->HasSecondContentPaintTime()) {
         result.webTimeout = true;
-        result.componentInfo =
-            (result.isIncludeWeb ? 0x1U : 0U) |
-            (result.imageTimeout ? 0x2U : 0U) |
-            (result.webTimeout ? 0x4U : 0U);
+        result.componentInfo |= 0x4U;
     }
 
     SettleAndReport(result);
@@ -231,9 +231,14 @@ void LoadCompleteMonitor::AttachComponent(int32_t componentId)
     currentState_->AttachComponent(componentId);
 }
 
-void LoadCompleteMonitor::WebComponentLoad(int64_t navigationId)
+void LoadCompleteMonitor::WebComponentLoad(int64_t navigationId, int64_t webLoadTime)
 {
     std::lock_guard<ffrt::mutex> lock(mutex_);
+    // 无论当前状态，先记录最近的 web load 时间
+    if (navigationId != -1) {
+        lastWebLoadNavigationId_ = navigationId;
+        lastWebLoadTime_ = webLoadTime;
+    }
     // 委托给当前状态处理
     currentState_->WebComponentLoad(navigationId);
 }
@@ -292,6 +297,14 @@ void LoadCompleteMonitor::StartCollectCommon(bool isLaunch)
 
     beginTime_ = GetCurrentSystimeMs();
 
+    // 转场场景：检查最近的 web load 是否可以加入
+    if (!isLaunch) {
+        TryInjectLastWebLoad();
+    }
+    // 判断完毕后清理
+    lastWebLoadNavigationId_ = -1;
+    lastWebLoadTime_ = 0;
+
     PostFirstTimeoutTask();
 }
 
@@ -300,5 +313,47 @@ void LoadCompleteMonitor::AddComponentInternal(int32_t componentId, int32_t sour
     if (collectStrategy_) {
         collectStrategy_->AddComponent(componentId, sourceType, isVisible);
     }
+}
+
+void LoadCompleteMonitor::TryInjectLastWebLoad()
+{
+    // 前置检查：有最近 web load 记录
+    if (lastWebLoadNavigationId_ == -1 || lastWebLoadTime_ <= 0) {
+        return;
+    }
+
+    // 获取原始 last_up 时间
+    int64_t lastUpTimeNs = InputMonitor::GetInstance().GetLastUpTimeRaw();
+    if (lastUpTimeNs <= 0) {
+        return;
+    }
+    int64_t lastUpTimeMs = 0;
+    ConvertRealtimeToSystime(lastUpTimeNs, lastUpTimeMs);
+    if (lastUpTimeMs <= 0) {
+        return;
+    }
+
+    int64_t webLoadTime = lastWebLoadTime_;
+    int64_t startCollectionTime = beginTime_;
+
+    // webload 处于 last_up 和 startCollection 之间
+    bool isBetweenLastUpAndStart = (webLoadTime > lastUpTimeMs) && (webLoadTime < startCollectionTime);
+    if (!isBetweenLastUpAndStart) {
+        return;
+    }
+
+    // webload 到 startCollection 之间 < 100ms
+    if (startCollectionTime - webLoadTime >= WEBLOAD_INJECTION_THRESHOLD_MS) {
+        return;
+    }
+
+    // 两个条件同时满足，注入 webID 到 webComponentInfos_ 表
+    collectStrategy_->WebComponentLoad(lastWebLoadNavigationId_);
+    XPERF_TRACE_SCOPED("[LoadCompleteMonitor] InjectLastWebLoad navigationId:%lld, "
+        "webLoadTime:%lld, lastUpTime:%lld, startCollection:%lld",
+        static_cast<long long>(lastWebLoadNavigationId_),
+        static_cast<long long>(webLoadTime),
+        static_cast<long long>(lastUpTimeMs),
+        static_cast<long long>(startCollectionTime));
 }
 }

@@ -224,7 +224,9 @@ CollectResult DetectCollectStrategy::CalculateResultForTransition(int64_t beginT
     result.webTimeout = webStats.hasIncompleteWeb;
     result.lastImageId = imgStats.lastImageId;
     result.lastWebId = webStats.lastWebId;
-    result.componentInfo = BuildComponentInfoBitmask(result.isIncludeWeb, result.imageTimeout, result.webTimeout);
+    bool noImageCollected = (imgStats.monitoredNum == 0) || (imgStats.incompleteNum == imgStats.monitoredNum);
+    result.componentInfo = BuildComponentInfoBitmask(result.isIncludeWeb, result.imageTimeout,
+        result.webTimeout, noImageCollected);
 
     XPERF_TRACE_SCOPED("[LoadCompleteMonitor] Transition result: deadline:%lld, lastLoadComponent:%lld, "
                        "monitoredNum:%d, incompleteNum:%d, deletedVisibleNum:%d, "
@@ -257,7 +259,8 @@ CollectResult DetectCollectStrategy::CalculateResultForLaunch(int64_t beginTime)
     result.webTimeout = false;
     result.lastImageId = imgStats.lastImageId;
     result.lastWebId = -1;
-    result.componentInfo = BuildComponentInfoBitmask(false, result.imageTimeout, false);
+    bool noImageCollected = (imgStats.monitoredNum == 0) || (imgStats.incompleteNum == imgStats.monitoredNum);
+    result.componentInfo = BuildComponentInfoBitmask(false, result.imageTimeout, false, noImageCollected);
 
     XPERF_TRACE_SCOPED("[LoadCompleteMonitor] Launch result: lastLoadComponent:%lld, monitoredNum:%d, "
                        "incompleteNum:%d, deletedVisibleNum:%d, lastImageId:%d, lastWebId:%lld, "
@@ -375,9 +378,11 @@ WebStatsResult DetectCollectStrategy::CollectWebStats() const
     return stats;
 }
 
-uint32_t DetectCollectStrategy::BuildComponentInfoBitmask(bool isIncludeWeb, bool imageTimeout, bool webTimeout)
+uint32_t DetectCollectStrategy::BuildComponentInfoBitmask(bool isIncludeWeb, bool imageTimeout, bool webTimeout,
+    bool noImageCollected)
 {
-    return (isIncludeWeb ? 0x1U : 0U) | (imageTimeout ? 0x2U : 0U) | (webTimeout ? 0x4U : 0U);
+    return (isIncludeWeb ? 0x1U : 0U) | (imageTimeout ? 0x2U : 0U) | (webTimeout ? 0x4U : 0U) |
+        (noImageCollected ? 0x8U : 0U);
 }
 
 void DetectCollectStrategy::WebComponentLoad(int64_t navigationId)

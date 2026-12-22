@@ -90,8 +90,9 @@ public:
     /**
      * @brief Web 组件开始加载（状态模式接口，转场场景专用）
      * @param navigationId Web 组件导航ID
+     * @param webLoadTime Web 加载那一刻的时间戳（由 adapter 层获取）
      */
-    void WebComponentLoad(int64_t navigationId);
+    void WebComponentLoad(int64_t navigationId, int64_t webLoadTime);
 
     /**
      * @brief Web 页面最大区域绘制完成（状态模式接口，转场场景专用）
@@ -133,12 +134,18 @@ private:
     void PostSecondTimeoutTask();
     // 公共结算与上报逻辑
     void SettleAndReport(const CollectResult& result);
+    // 检查最近的 web load 是否可以计入
+    void TryInjectLastWebLoad();
 
     // 成员变量
     int64_t beginTime_ = 0;
     std::string bundleName_;
     std::string abilityName_;
     bool isLaunch_ {false};
+
+    // 最近一次 Web load 标记（无论当前状态，始终记录）
+    int64_t lastWebLoadNavigationId_ {-1};
+    int64_t lastWebLoadTime_ {0}; // GetCurrentSystimeMs()
 
     std::unique_ptr<DetectCollectStrategy> collectStrategy_;
 

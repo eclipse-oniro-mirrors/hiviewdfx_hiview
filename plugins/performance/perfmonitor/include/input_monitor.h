@@ -31,6 +31,7 @@ public:
     void RecordInputEvent(PerfActionType type, PerfSourceType sourceType, int64_t time, int32_t xPos, int32_t yPos);
     InputEventInfo GetInputEventInfo(const std::string& sceneId, PerfActionType type, const std::string& note);
     int64_t GetInputTime(const std::string& sceneId, PerfActionType type, const std::string& note);
+    int64_t GetLastUpTimeRaw();
     PerfSourceType GetSourceType();
     int64_t GetVsyncTime();
     void SetVsyncTime(int64_t val);
