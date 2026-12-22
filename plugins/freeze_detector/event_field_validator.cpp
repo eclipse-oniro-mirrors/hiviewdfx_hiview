@@ -23,6 +23,7 @@
 #include <sys/stat.h>
 #include <vector>
 
+#include "bundle_util.h"
 #include "file_util.h"
 #include "hiview_logger.h"
 #include "string_util.h"
@@ -308,22 +309,33 @@ bool EventFieldValidator::CheckIdentityFields(const std::shared_ptr<SysEvent>& e
     return true;
 }
 
-bool EventFieldValidator::CheckThreadBlockEventsPid(const std::shared_ptr<SysEvent>& event)
+bool EventFieldValidator::CheckAppFreezeIdentity(int32_t uid, const std::string& packageName)
+{
+    std::string bundleName = BundleUtil::GetApplicationNameById(uid);
+    if (!bundleName.empty() && !packageName.empty() && bundleName != packageName) {
+        HIVIEW_LOGW("appfreeze identity mismatch, bundleName:%{public}s, uid:%{public}d, "
+            "packageName:%{public}s", bundleName.c_str(), uid, packageName.c_str());
+        return false;
+    }
+    return true;
+}
+
+bool EventFieldValidator::CheckThreadBlockEvents(const std::shared_ptr<SysEvent>& event)
 {
     static const std::set<std::string> threadBlockEvents = {
-        "BUSSINESS_THREAD_BLOCK_6S", "BUSSINESS_THREAD_BLOCK_3S", "BUSINESS_INPUT_BLOCK"
+        "BUSSINESS_THREAD_BLOCK_6S", "BUSSINESS_THREAD_BLOCK_3S", "BUSINESS_INPUT_BLOCK",
+        "UI_BLOCK_6S", "UI_BLOCK_3S"
     };
     if (threadBlockEvents.count(event->eventName_) == 0) {
         return true;
     }
-    if (event->GetUid() == FOUNDATION_UID) {
-        return true;
-    }
-    int32_t senderPid = event->GetPid();
     int64_t bodyPid = event->GetEventIntValue("PID");
-    if (bodyPid <= 0 || bodyPid != static_cast<int64_t>(senderPid)) {
-        HIVIEW_LOGW("event:%{public}s from non-foundation sender: PID must match sender pid",
+    if (bodyPid <= 0) {
+        HIVIEW_LOGW("event:%{public}s from non-foundation sender: PID field must be present",
             event->eventName_.c_str());
+        return false;
+    }
+    if (!CheckAppFreezeIdentity(event->GetUid(), event->GetEventValue("PACKAGE_NAME"))) {
         return false;
     }
     return true;
@@ -427,7 +439,7 @@ bool EventFieldValidator::StripUntrustedBinderInfo(const std::shared_ptr<SysEven
 
 bool EventFieldValidator::ValidateUntrustedEvent(const std::shared_ptr<SysEvent>& event)
 {
-    if (!CheckIdentityFields(event) || !CheckThreadBlockEventsPid(event) ||
+    if (!CheckIdentityFields(event) || !CheckThreadBlockEvents(event) ||
         !CheckNumericFields(event) || !CheckNameFields(event) ||
         !CheckPathFields(event) || !CheckContentFields(event)) {
         return false;

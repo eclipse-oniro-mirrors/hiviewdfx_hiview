@@ -30,11 +30,12 @@ public:
     static bool IsAcceptedReadPath(const std::string& path);
     static bool ContainPathTraversal(const std::string& path);
     static bool IsDecimalValue(const std::string& value);
+    static bool CheckAppFreezeIdentity(int32_t uid, const std::string& packageName);
 
 private:
     static bool ValidateUntrustedEvent(const std::shared_ptr<SysEvent>& event);
     static bool CheckIdentityFields(const std::shared_ptr<SysEvent>& event);
-    static bool CheckThreadBlockEventsPid(const std::shared_ptr<SysEvent>& event);
+    static bool CheckThreadBlockEvents(const std::shared_ptr<SysEvent>& event);
     static bool CheckNumericFields(const std::shared_ptr<SysEvent>& event);
     static bool CheckNameFields(const std::shared_ptr<SysEvent>& event);
     static bool CheckPathFields(const std::shared_ptr<SysEvent>& event);
