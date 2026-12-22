@@ -18,8 +18,8 @@ import("//build/ohos/ace/ace.gni")
 generate_static_abc("faultlog_extension_ability_ani_abc") {
   base_url = "./ets"
   files = [
-    "./ets/@ohos.hiviewdfx.FaultLogExtensionAbility.ets",
-    "./ets/@ohos.hiviewdfx.FaultLogExtensionContext.ets",
+    "./ets/@ohos.hiviewdfx.FaultLogExtensionAbility.ats",
+    "./ets/@ohos.hiviewdfx.FaultLogExtensionContext.ats",
   ]
 
   dst_file = "$target_out_dir/faultlog_extension_ability_ani.abc"
