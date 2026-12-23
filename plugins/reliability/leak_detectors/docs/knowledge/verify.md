@@ -248,4 +248,4 @@ hdc shell hilog | grep -i "OverBaseProcesses"
 | kill 回调 AppEvent 发送失败 | `hdc shell hilog \| grep -i "OverBaseProcesses"` | 检查 uid 字段是否非 0（uid=0 则 hiappevent 校验失败） |
 | kill 后 PreloadApplication 不恢复 | `hdc shell hilog \| grep -i "SetProcessDied"` | 检查 HandleKillProcess 后是否调用 SetProcessDied |
 | WaitingKillList 中进程被重复 dump | `hdc shell hilog \| grep -i "OverLimitEvent"` | 检查状态转移是否调用 IsInWaitingKillList |
-| ArkWeb JS engine OOM 旧 rawheap 残留 | `hdc shell hilog \| grep -i "arkweb_jsheap replaced"` | 检查 TryReplaceArkwebRawheap 是否按时间戳替换 |
+| ArkWeb JS engine OOM 非目标 rawheap 未清理 | `hdc shell hilog \| grep -i "does not contain RAWHEAP_TIMESTAMP"` | 检查 IsArkwebFileTimestampAllowed 是否删除文件名不含 RAWHEAP_TIMESTAMP 的文件 |

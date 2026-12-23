@@ -653,6 +653,7 @@ void FaultDetectorManager::HandleV8OomEvent(SysEvent &sysEvent)
     notifyProcessInfo.uid = sysEvent.GetEventIntValue("uid_");
     notifyProcessInfo.appRunningId = sysEvent.GetEventValue("APP_RUNNING_ID");
     notifyProcessInfo.resourceType = RES_TYPE_ARKWEB_HEAP;
+    notifyProcessInfo.rawheapTimestamp = sysEvent.GetEventValue("RAWHEAP_TIMESTAMP");
 
     // EVENT_CONFIG=="1": engine requests rawheap file, hiview waits for rawheap and reports hiappevent with log path
     // otherwise: engine does not need rawheap, hiview reports hiappevent immediately without log path

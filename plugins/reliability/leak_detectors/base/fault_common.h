@@ -342,6 +342,7 @@ struct NotifyProcessInfo {
     int liveObjectSize { 0 }; // now heap used
     std::string heapdumpType;
     std::string rawheapFile;
+    std::string rawheapTimestamp; // RAWHEAP_TIMESTAMP from PAGE_MEM_LEAK, only matching rawheap file is packed
     std::string staticRawheapFile;
     std::string appRunningId;
     std::string eventConfig;

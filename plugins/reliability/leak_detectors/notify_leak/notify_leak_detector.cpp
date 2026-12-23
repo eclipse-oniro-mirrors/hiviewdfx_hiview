@@ -50,7 +50,10 @@ constexpr int REACH_THRESHOLD_DELAY = 30 * US_PER_SECOND;
 constexpr int WAIT_RAWHEAP_DELAY = 30 * US_PER_SECOND;
 constexpr int TIME_FOR_WAIT_EVENT = 3 * US_PER_SECOND;
 constexpr int MAX_RETRY_CNT = 3;
-constexpr int PENDING_RAWHEAP_WAIT = 30 * US_PER_SECOND; // wait for 2nd arkweb_jsheap rawheap file
+// ARKWEB_LEAK may receive the rawheap file notification long before its sysevent, wait up to 2 minutes
+constexpr int ARKWEB_MAX_RETRY_CNT = 2 * 60 * US_PER_SECOND / TIME_FOR_WAIT_EVENT;
+// the temp rawheap file must survive the whole wait window plus a buffer before cleanup
+constexpr int ARKWEB_TEMP_FILE_CLEAN_DELAY = ARKWEB_MAX_RETRY_CNT * TIME_FOR_WAIT_EVENT + 30 * US_PER_SECOND;
 
 const string JSHEAP_PREFIX = "jsheap";
 const string HYBRID_JSHEAP_PREFIX = "hybrid_jsheap";
@@ -434,16 +437,9 @@ void NotifyLeakDetector::DumpLeak(shared_ptr<NotifyLeakInfo> notifyInfo, int wai
             }
             return;
         }
-        // Re-read rawheap/static_jsheap info that may have been updated between MakeNotifyInfo and now
-        // (e.g. ArkWeb JS engine OOM 2nd rawheap replaced the 1st one via TryReplaceArkwebRawheap)
+        // Re-read static_jsheap info that may have been updated between MakeNotifyInfo and now
         auto &infos = processInfoList_[key];
         for (size_t i = 0; i < infos.size(); i++) {
-            if (IsArkwebJsHeapFile(infos[i].rawheapFile) &&
-                infos[i].rawheapFile != notifyInfo->GetNotifyFileName()) {
-                notifyInfo->SetNotifyFileName(infos[i].rawheapFile);
-                HIVIEW_LOGI("arkweb_jsheap %{public}s found in processInfoList_ at dump time, replaced old file",
-                    infos[i].rawheapFile.c_str());
-            }
             if (!infos[i].staticRawheapFile.empty() && !notifyInfo->HasStaticJsHeap()) {
                 notifyInfo->SetStaticJsLeakNotifyFileName(infos[i].staticRawheapFile);
                 HIVIEW_LOGI("static_jsheap %{public}s found in processInfoList_ at dump time",
@@ -461,7 +457,9 @@ void NotifyLeakDetector::HandleThirdPartyLeak(pid_t pid, pid_t tid, const string
 {
     string processInfoKey = GetProcessInfoKey(pid, tid);
     if (processInfoList_.find(processInfoKey) == processInfoList_.end()) {
-        if (retryCnt < MAX_RETRY_CNT) {
+        // only ARKWEB_LEAK waits up to 2 minutes for the sysevent, other types keep the short retry
+        int maxRetryCnt = IsArkwebJsHeapFile(filename) ? ARKWEB_MAX_RETRY_CNT : MAX_RETRY_CNT;
+        if (retryCnt < maxRetryCnt) {
             ffrt::submit([=] {
                 std::lock_guard<ffrt::mutex> lock(notifyDetectorMtx_);
                 HandleThirdPartyLeak(pid, tid, notifyDir, filename, retryCnt + 1);
@@ -474,22 +472,18 @@ void NotifyLeakDetector::HandleThirdPartyLeak(pid_t pid, pid_t tid, const string
         return;
     }
     auto &infos = processInfoList_[processInfoKey];
-    int targetIndex = -1;
-    for (size_t i = 0; i < infos.size(); i++) {
-        if (infos[i].rawheapFile.empty()) {
-            infos[i].rawheapFile = filename;
-            infos[i].hasGotRawheap = true;
-            targetIndex = static_cast<int>(i);
-            break;
-        }
+    // PAGE_MEM_LEAK carries RAWHEAP_TIMESTAMP; only the rawheap file whose name contains that
+    // timestamp is valid, discard the other snapshot (e.g. the 85%/95% one) so it is never packed
+    if (IsArkwebJsHeapFile(filename) && !IsArkwebFileTimestampAllowed(filename, infos)) {
+        HIVIEW_LOGW("arkweb_jsheap %{public}s does not contain RAWHEAP_TIMESTAMP, discarded",
+            filename.c_str());
+        DfrUtil::GetInstance().RemoveFile(notifyDir + "/" + filename);
+        return;
     }
+    int targetIndex = AssociateRawheapFile(filename, infos);
     if (targetIndex == -1) {
-        // ArkWeb JS engine OOM generates 2 rawheap files but only 1 sysevent.
-        // When the 2nd file arrives, the entry is already associated; try replacing with the newer file
-        if (IsArkwebJsHeapFile(filename) && TryReplaceArkwebRawheap(notifyDir, filename, infos)) {
-            return;
-        }
-        HIVIEW_LOGE("%{public}s lost some sysevent, maybe send hisysevent too many times", filename.c_str());
+        // the file matching RAWHEAP_TIMESTAMP has been associated, ignore the duplicate notification
+        HIVIEW_LOGI("%{public}s already associated, duplicate notification ignored", filename.c_str());
         return;
     }
 
@@ -504,59 +498,10 @@ void NotifyLeakDetector::HandleThirdPartyLeak(pid_t pid, pid_t tid, const string
         return;
     }
 
-    waitTime = AdjustArkwebWaitTime(filename, waitTime);
     HIVIEW_LOGI("%{public}s will dump after %{public}d milliseconds", filename.c_str(), waitTime);
 
     auto notifyInfo = MakeNotifyInfo(pid, tid, notifyDir, filename, infos[targetIndex]);
     DumpLeak(notifyInfo, waitTime);
-}
-
-bool NotifyLeakDetector::TryReplaceArkwebRawheap(const string &notifyDir, const string &filename,
-                                                 vector<NotifyProcessInfo> &infos)
-{
-    for (size_t i = 0; i < infos.size(); i++) {
-        if (infos[i].hasGotRawheap && IsArkwebJsHeapFile(infos[i].rawheapFile)) {
-            // filename format: arkweb_jsheap-{pid}-{tid}-{timestamp}.rawheap, compare by the last timestamp segment
-            string oldTs = ExtractRawheapTimestamp(infos[i].rawheapFile);
-            string newTs = ExtractRawheapTimestamp(filename);
-            if (newTs > oldTs) {
-                string oldPath = notifyDir + "/" + infos[i].rawheapFile;
-                DfrUtil::GetInstance().RemoveFile(oldPath);
-                infos[i].rawheapFile = filename;
-                HIVIEW_LOGI("arkweb_jsheap replaced with newer: %{public}s", filename.c_str());
-            } else {
-                string curPath = notifyDir + "/" + filename;
-                DfrUtil::GetInstance().RemoveFile(curPath);
-                HIVIEW_LOGW("arkweb_jsheap current file is older, discarded: %{public}s", filename.c_str());
-            }
-            return true;
-        }
-    }
-    return false;
-}
-
-string NotifyLeakDetector::ExtractRawheapTimestamp(const string &filename)
-{
-    // arkweb_jsheap-{pid}-{tid}-{timestamp}.rawheap → take the last segment (timestamp.rawheap) and strip .rawheap
-    vector<string> parts = DfrUtil::GetInstance().Split(filename, '-');
-    if (parts.empty()) {
-        return "";
-    }
-    string last = parts.back();
-    size_t dotPos = last.find('.');
-    if (dotPos != string::npos) {
-        last = last.substr(0, dotPos);
-    }
-    return last;
-}
-
-int NotifyLeakDetector::AdjustArkwebWaitTime(const string &filename, int waitTime)
-{
-    // ArkWeb JS engine OOM generates 2 rawheap files (85% + 95% threshold), delay 30s to wait for the 2nd file
-    if (IsArkwebJsHeapFile(filename)) {
-        return max(waitTime, PENDING_RAWHEAP_WAIT);
-    }
-    return waitTime;
 }
 
 bool NotifyLeakDetector::GetNotifyState(string notifyDir, string fileName, pid_t &pid)
@@ -985,6 +930,45 @@ bool NotifyLeakDetector::IsArkwebJsHeapFile(const string &filename)
         filename.substr(0, ARKWEBJS_HEAP_PREFIX.length()) == ARKWEBJS_HEAP_PREFIX;
 }
 
+int NotifyLeakDetector::AssociateRawheapFile(const string &filename, vector<NotifyProcessInfo> &infos)
+{
+    for (size_t i = 0; i < infos.size(); i++) {
+        if (!infos[i].rawheapFile.empty()) {
+            continue;
+        }
+        // not get dump time
+        if (infos[i].rawheapTimestamp == "0") {
+            continue;
+        }
+        // only associate the file with the event that carries its timestamp
+        if (IsArkwebJsHeapFile(filename) && !infos[i].rawheapTimestamp.empty() &&
+            filename.find(infos[i].rawheapTimestamp) == string::npos) {
+            continue;
+        }
+        infos[i].rawheapFile = filename;
+        infos[i].hasGotRawheap = true;
+        return static_cast<int>(i);
+    }
+    return -1;
+}
+
+bool NotifyLeakDetector::IsArkwebFileTimestampAllowed(const string &filename,
+                                                      const vector<NotifyProcessInfo> &infos)
+{
+    // If no RAWHEAP_TIMESTAMP is provided (e.g. older ArkWeb), keep the legacy behavior
+    bool hasTimestamp = false;
+    for (const auto &info : infos) {
+        if (info.rawheapTimestamp.empty()) {
+            continue;
+        }
+        hasTimestamp = true;
+        if (filename.find(info.rawheapTimestamp) != string::npos) {
+            return true;
+        }
+    }
+    return !hasTimestamp;
+}
+
 void NotifyLeakDetector::TryToCopyFileForHidumper()
 {
     if (jsheapName_.find(pidForHidumper_) != string::npos) {
@@ -1077,6 +1061,9 @@ void NotifyLeakDetector::SetHidebugQuota()
 
 void NotifyLeakDetector::RemoveTempFileDelayed(const std::string &notifyDir, const std::string &fileName)
 {
+    // ARKWEB_LEAK may wait up to ARKWEB_MAX_RETRY_CNT * TIME_FOR_WAIT_EVENT for its sysevent,
+    // so its temp rawheap must not be removed before the wait window finishes
+    int cleanDelay = IsArkwebJsHeapFile(fileName) ? ARKWEB_TEMP_FILE_CLEAN_DELAY : OLD_CLEAN_DELAY;
     string path = notifyDir + "/" + fileName;
     HIVIEW_LOGI("wait to remove file, path: %{public}s", path.c_str());
     ffrt::submit([=] {
@@ -1085,7 +1072,7 @@ void NotifyLeakDetector::RemoveTempFileDelayed(const std::string &notifyDir, con
         } else {
             HIVIEW_LOGE("failed to remove file path: %{public}s, err: %{public}s", path.c_str(), strerror(errno));
         }
-        }, {}, {}, {ffrt::task_attr().name("ffrt_dfr_RemoveTempFileDelayed").delay(OLD_CLEAN_DELAY)});
+        }, {}, {}, {ffrt::task_attr().name("ffrt_dfr_RemoveTempFileDelayed").delay(cleanDelay)});
 }
 
 string NotifyLeakDetector::WaitForStaticJsHeapFile(pid_t pid, pid_t tid, int timeoutSeconds)

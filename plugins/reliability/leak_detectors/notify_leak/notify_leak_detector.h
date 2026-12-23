@@ -78,10 +78,6 @@ private:
     void DumpLeak(std::shared_ptr<NotifyLeakInfo> notifyInfo, int waitTime);
     void HandleThirdPartyLeak(pid_t pid, pid_t tid, const std::string &notifyDir, const std::string &filename,
                         int retryCnt = 0);
-    bool TryReplaceArkwebRawheap(const std::string &notifyDir, const std::string &filename,
-                                 std::vector<NotifyProcessInfo> &infos);
-    int AdjustArkwebWaitTime(const std::string &filename, int waitTime);
-    std::string ExtractRawheapTimestamp(const std::string &filename);
     void ResetDumpCntAndTime();
     void SetHidebugQuota();
     void ReportAppeventImmediately(const struct NotifyProcessInfo& processInfo);
@@ -98,6 +94,9 @@ private:
     bool IsRawHeapFile(const std::string &filename);
     bool IsJsvmHeapFile(const std::string &filename);
     bool IsArkwebJsHeapFile(const std::string &filename);
+    int AssociateRawheapFile(const std::string &filename, std::vector<NotifyProcessInfo> &infos);
+    bool IsArkwebFileTimestampAllowed(const std::string &filename,
+                                      const std::vector<NotifyProcessInfo> &infos);
     bool IsJsHeapNoTidFile(const std::string &filename);
     bool CopyJsHeapNoTidFile(pid_t pid, const std::string &notifyDir,
                               const std::string &filename);
