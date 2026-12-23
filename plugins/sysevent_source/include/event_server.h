@@ -31,8 +31,8 @@ namespace HiviewDFX {
 constexpr int UN_INIT_INT_TYPE_VAL = -1;
 class SocketDevice : public DeviceNode {
 public:
-    SocketDevice(const std::string& socketName, uint8_t eventCountPerCycle)
-        : socketName_(socketName), eventCountPerCycle_(eventCountPerCycle) {};
+    SocketDevice(const std::string& socketName, uint8_t eventCountPerCycle, bool authenticated)
+        : socketName_(socketName), eventCountPerCycle_(eventCountPerCycle), authenticated_(authenticated) {};
     virtual ~SocketDevice() {};
     int Close() override;
     int Open() override;
@@ -50,6 +50,7 @@ private:
     uid_t uCredUid_ = 0;
     std::string socketName_;
     uint8_t eventCountPerCycle_;
+    bool authenticated_ = false;
 };
 
 class BBoxDevice : public DeviceNode {

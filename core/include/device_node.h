@@ -28,7 +28,7 @@ class EventReceiver {
 public:
     EventReceiver() {};
     virtual ~EventReceiver() {};
-    virtual void HandlerEvent(std::shared_ptr<EventRaw::RawData> rawData) = 0;
+    virtual void HandlerEvent(std::shared_ptr<EventRaw::RawData> rawData, bool authenticated) = 0;
 };
 
 class DeviceNode {

@@ -71,12 +71,12 @@ void SysEventServerSocketFuzzTest(const uint8_t* data, size_t size)
     source.SetHiviewContext(&platform);
     source.OnLoad();
     std::shared_ptr<SysEventReceiver> receiver = std::make_shared<SysEventReceiver>(source);
-    SocketDevice device("hisysevent", 0);
+    SocketDevice device("hisysevent", 0, false);
     if (!device.IsValidMsg(buffer, size)) {
         delete[] buffer;
         return;
     }
-    receiver->HandlerEvent(ConverRawData(buffer));
+    receiver->HandlerEvent(ConverRawData(buffer), false);
     delete[] buffer;
 }
 } // namespace HiviewDFX

@@ -14,6 +14,7 @@
  */
 #include "sys_event_source_test.h"
 
+#include "bundle_util.h"
 #include "defines.h"
 #include "encoded/raw_data_builder.h"
 #include "event_json_parser.h"
@@ -34,8 +35,10 @@ constexpr char NO_ACTION_EVENT[] = "NO_ACTION_EVENT";
 constexpr char SYS_PROCESS_EVENT_NAME[] = "SYS_PROCESS_EVENT_NAME";
 constexpr char SUBSCRIBE_EVENT_NAME[] = "SUBSCRIBE_EVENT_NAME";
 constexpr char OTHER_ACTION_EVENT_NAME[] = "OTHER_ACTION_EVENT_NAME";
+constexpr char SYSTEM_APP_BUNDLE_NAME[] = "com.ohos.sceneboard";
 constexpr int32_t SYS_APP_UID_THRESHOLD = 10000;
 constexpr int32_t TEST_APP_UID = 10001;
+constexpr int32_t UNKNOWN_APP_UID = 0x7FFFFFFF;
 
 void RenameDefFile(const std::string& srcFileName, const std::string& destFileName)
 {
@@ -105,7 +108,7 @@ void SysEventSourceTest::TearDown()
 HWTEST_F(SysEventSourceTest, SysEventSourceTest001, TestSize.Level0)
 {
     SysEventSource source;
-    source.HandlerEvent(nullptr);
+    source.HandlerEvent(nullptr, false);
     ASSERT_TRUE(true);
 }
 
@@ -123,7 +126,7 @@ HWTEST_F(SysEventSourceTest, SysEventSourceTest002, TestSize.Level0)
     ASSERT_LT(event->GetUid(), SYS_APP_UID_THRESHOLD);
     event->allowSubscribe_ = true;
     SysEventSource source;
-    source.HandlerEvent(event);
+    source.HandlerEvent(event, false);
     ASSERT_EQ(event->allowSubscribe_, true);
 }
 
@@ -142,7 +145,7 @@ HWTEST_F(SysEventSourceTest, SysEventSourceTest003, TestSize.Level0)
     // set to true to verify it is NOT modified (early return means rejection)
     event->allowSubscribe_ = true;
     SysEventSource source;
-    source.HandlerEvent(event);
+    source.HandlerEvent(event, false);
     // if rejected, allowSubscribe_ stays true (not modified)
     // if not rejected, allowSubscribe_ would be set to false (action != SUPPORT_SUBSCRIBE_EVENT)
     ASSERT_EQ(event->allowSubscribe_, true);
@@ -162,7 +165,7 @@ HWTEST_F(SysEventSourceTest, SysEventSourceTest004, TestSize.Level0)
     ASSERT_GE(event->GetUid(), SYS_APP_UID_THRESHOLD);
     event->allowSubscribe_ = false;
     SysEventSource source;
-    source.HandlerEvent(event);
+    source.HandlerEvent(event, false);
     ASSERT_EQ(event->allowSubscribe_, true);
 }
 
@@ -180,7 +183,7 @@ HWTEST_F(SysEventSourceTest, SysEventSourceTest005, TestSize.Level0)
     ASSERT_GE(event->GetUid(), SYS_APP_UID_THRESHOLD);
     event->allowSubscribe_ = true;
     SysEventSource source;
-    source.HandlerEvent(event);
+    source.HandlerEvent(event, false);
     ASSERT_EQ(event->allowSubscribe_, false);
 }
 
@@ -198,7 +201,7 @@ HWTEST_F(SysEventSourceTest, SysEventSourceTest006, TestSize.Level0)
     ASSERT_GE(event->GetUid(), SYS_APP_UID_THRESHOLD);
     event->allowSubscribe_ = false;
     SysEventSource source;
-    source.HandlerEvent(event);
+    source.HandlerEvent(event, false);
     ASSERT_EQ(event->allowSubscribe_, true);
 }
 
@@ -212,7 +215,7 @@ HWTEST_F(SysEventSourceTest, SysEventSourceTest007, TestSize.Level0)
 {
     SysEventSource source;
     SysEventReceiver receiver(source);
-    receiver.HandlerEvent(nullptr);
+    receiver.HandlerEvent(nullptr, false);
     ASSERT_TRUE(true);
 }
 
@@ -232,7 +235,7 @@ HWTEST_F(SysEventSourceTest, SysEventSourceTest008, TestSize.Level0)
         .AppendPid(1).AppendTid(1).AppendUid(0).AppendLog(0);
     auto rawData = builder->Build();
     ASSERT_NE(rawData, nullptr);
-    receiver.HandlerEvent(rawData);
+    receiver.HandlerEvent(rawData, false);
     ASSERT_TRUE(true);
 }
 
@@ -250,7 +253,7 @@ HWTEST_F(SysEventSourceTest, SysEventSourceTest009, TestSize.Level0)
     auto event = CreateSysEvent(ACTION_TEST_DOMAIN, NO_ACTION_EVENT, 0);
     ASSERT_NE(event, nullptr);
     event->allowSubscribe_ = false;
-    source.HandlerEvent(event);
+    source.HandlerEvent(event, false);
     ASSERT_TRUE(true);
 }
 
@@ -268,7 +271,7 @@ HWTEST_F(SysEventSourceTest, SysEventSourceTest010, TestSize.Level0)
     auto event = CreateSysEvent(ACTION_TEST_DOMAIN, NO_ACTION_EVENT, 0);
     ASSERT_NE(event, nullptr);
     event->allowSubscribe_ = true;
-    source.HandlerEvent(event);
+    source.HandlerEvent(event, false);
     ASSERT_TRUE(true);
 }
 
@@ -288,7 +291,7 @@ HWTEST_F(SysEventSourceTest, SysEventSourceTest011, TestSize.Level0)
     auto event = CreateSysEvent(ACTION_TEST_DOMAIN, NO_ACTION_EVENT, 0);
     ASSERT_NE(event, nullptr);
     event->allowSubscribe_ = true;
-    source.HandlerEvent(event);
+    source.HandlerEvent(event, false);
     ASSERT_TRUE(true);
 }
 
@@ -310,7 +313,7 @@ HWTEST_F(SysEventSourceTest, SysEventSourceTest012, TestSize.Level0)
     auto event = CreateSysEvent(ACTION_TEST_DOMAIN, NO_ACTION_EVENT, 0);
     ASSERT_NE(event, nullptr);
     event->allowSubscribe_ = true;
-    source.HandlerEvent(event);
+    source.HandlerEvent(event, false);
     ASSERT_TRUE(true);
 }
 
@@ -332,7 +335,7 @@ HWTEST_F(SysEventSourceTest, SysEventSourceTest013, TestSize.Level0)
     auto event = CreateSysEvent(ACTION_TEST_DOMAIN, NO_ACTION_EVENT, 0);
     ASSERT_NE(event, nullptr);
     event->allowSubscribe_ = true;
-    source.HandlerEvent(event);
+    source.HandlerEvent(event, false);
     ASSERT_EQ(event->GetPipelineInfo(), "MatchedPipeline");
 }
 
@@ -354,7 +357,7 @@ HWTEST_F(SysEventSourceTest, SysEventSourceTest014, TestSize.Level0)
     auto event = CreateSysEvent(ACTION_TEST_DOMAIN, NO_ACTION_EVENT, 0);
     ASSERT_NE(event, nullptr);
     event->allowSubscribe_ = true;
-    source.HandlerEvent(event);
+    source.HandlerEvent(event, false);
     ASSERT_TRUE(true);
 }
 
@@ -374,7 +377,7 @@ HWTEST_F(SysEventSourceTest, SysEventSourceTest015, TestSize.Level0)
     auto event = CreateSysEvent(ACTION_TEST_DOMAIN, NO_ACTION_EVENT, 0);
     ASSERT_NE(event, nullptr);
     event->allowSubscribe_ = false;
-    source.HandlerEvent(event);
+    source.HandlerEvent(event, false);
     ASSERT_TRUE(true);
 }
 
@@ -394,7 +397,7 @@ HWTEST_F(SysEventSourceTest, SysEventSourceTest016, TestSize.Level0)
     auto event = CreateSysEvent(ACTION_TEST_DOMAIN, NO_ACTION_EVENT, 0);
     ASSERT_NE(event, nullptr);
     event->allowSubscribe_ = false;
-    source.HandlerEvent(event);
+    source.HandlerEvent(event, false);
     ASSERT_EQ(event->GetPipelineInfo(), "SysEventPipeline");
 }
 
@@ -455,4 +458,112 @@ HWTEST_F(SysEventSourceTest, SysEventSourceTest020, TestSize.Level0)
     ASSERT_NE(event, nullptr);
     event->allowSubscribe_ = true;
     ASSERT_TRUE(dispatcher.OnEvent(event));
+}
+
+/**
+ * @tc.name: SysEventSourceTest021
+ * @tc.desc: Normal channel should reject a privileged event from a system HAP
+ * @tc.type: FUNC
+ */
+HWTEST_F(SysEventSourceTest, SysEventSourceTest021, TestSize.Level0)
+{
+    InitEventDefConfig();
+    int32_t uid = BundleUtil::GetUidByBundleName(SYSTEM_APP_BUNDLE_NAME);
+    ASSERT_GT(uid, 0);
+    ASSERT_GE(uid, SYS_APP_UID_THRESHOLD);
+    HiviewPlatform platform;
+    SysEventSource source;
+    source.SetHiviewContext(&platform);
+    GetMutablePipelineMap(platform)["SysEventPipeline"] = CreatePipeline("SysEventPipeline");
+    auto event = CreateSysEvent(ACTION_TEST_DOMAIN, SYS_PROCESS_EVENT_NAME, static_cast<uint32_t>(uid));
+    ASSERT_NE(event, nullptr);
+    event->allowSubscribe_ = true;
+    source.HandlerEvent(event, false);
+    ASSERT_TRUE(event->GetPipelineInfo().empty());
+    ASSERT_TRUE(event->allowSubscribe_);
+}
+
+/**
+ * @tc.name: SysEventSourceTest022
+ * @tc.desc: Authenticated channel should accept an event from a system HAP
+ * @tc.type: FUNC
+ */
+HWTEST_F(SysEventSourceTest, SysEventSourceTest022, TestSize.Level0)
+{
+    InitEventDefConfig();
+    int32_t uid = BundleUtil::GetUidByBundleName(SYSTEM_APP_BUNDLE_NAME);
+    ASSERT_GT(uid, 0);
+    ASSERT_GE(uid, SYS_APP_UID_THRESHOLD);
+    ASSERT_TRUE(BundleUtil::IsSystemHap(uid));
+    HiviewPlatform platform;
+    SysEventSource source;
+    source.SetHiviewContext(&platform);
+    GetMutablePipelineMap(platform)["SysEventPipeline"] = CreatePipeline("SysEventPipeline");
+    auto event = CreateSysEvent(ACTION_TEST_DOMAIN, SYS_PROCESS_EVENT_NAME, static_cast<uint32_t>(uid));
+    ASSERT_NE(event, nullptr);
+    source.HandlerEvent(event, true);
+    ASSERT_EQ(event->GetPipelineInfo(), "SysEventPipeline");
+}
+
+/**
+ * @tc.name: SysEventSourceTest023
+ * @tc.desc: Authenticated channel should accept a system HAP event cached by uid
+ * @tc.type: FUNC
+ */
+HWTEST_F(SysEventSourceTest, SysEventSourceTest023, TestSize.Level0)
+{
+    int32_t uid = BundleUtil::GetUidByBundleName(SYSTEM_APP_BUNDLE_NAME);
+    ASSERT_GT(uid, 0);
+    HiviewPlatform platform;
+    SysEventSource source;
+    source.SetHiviewContext(&platform);
+    GetMutablePipelineMap(platform)["SysEventPipeline"] = CreatePipeline("SysEventPipeline");
+    auto firstEvent = CreateSysEvent(ACTION_TEST_DOMAIN, NO_ACTION_EVENT, static_cast<uint32_t>(uid));
+    auto secondEvent = CreateSysEvent(ACTION_TEST_DOMAIN, NO_ACTION_EVENT, static_cast<uint32_t>(uid));
+    ASSERT_NE(firstEvent, nullptr);
+    ASSERT_NE(secondEvent, nullptr);
+    source.HandlerEvent(firstEvent, true);
+    ASSERT_EQ(firstEvent->GetPipelineInfo(), "SysEventPipeline");
+    source.HandlerEvent(secondEvent, true);
+    ASSERT_EQ(secondEvent->GetPipelineInfo(), "SysEventPipeline");
+}
+
+/**
+ * @tc.name: SysEventSourceTest024
+ * @tc.desc: Authenticated channel should reject an event from an unregistered app uid and cache the result
+ * @tc.type: FUNC
+ */
+HWTEST_F(SysEventSourceTest, SysEventSourceTest024, TestSize.Level0)
+{
+    ASSERT_FALSE(BundleUtil::IsSystemHap(UNKNOWN_APP_UID));
+    HiviewPlatform platform;
+    SysEventSource source;
+    source.SetHiviewContext(&platform);
+    GetMutablePipelineMap(platform)["SysEventPipeline"] = CreatePipeline("SysEventPipeline");
+    auto firstEvent = CreateSysEvent(ACTION_TEST_DOMAIN, NO_ACTION_EVENT, UNKNOWN_APP_UID);
+    auto secondEvent = CreateSysEvent(ACTION_TEST_DOMAIN, NO_ACTION_EVENT, UNKNOWN_APP_UID);
+    ASSERT_NE(firstEvent, nullptr);
+    ASSERT_NE(secondEvent, nullptr);
+    source.HandlerEvent(firstEvent, true);
+    ASSERT_TRUE(firstEvent->GetPipelineInfo().empty());
+    source.HandlerEvent(secondEvent, true);
+    ASSERT_TRUE(secondEvent->GetPipelineInfo().empty());
+}
+
+/**
+ * @tc.name: SysEventSourceTest025
+ * @tc.desc: Authenticated channel should accept a system process uid without querying BMS
+ * @tc.type: FUNC
+ */
+HWTEST_F(SysEventSourceTest, SysEventSourceTest025, TestSize.Level0)
+{
+    HiviewPlatform platform;
+    SysEventSource source;
+    source.SetHiviewContext(&platform);
+    GetMutablePipelineMap(platform)["SysEventPipeline"] = CreatePipeline("SysEventPipeline");
+    auto event = CreateSysEvent(ACTION_TEST_DOMAIN, NO_ACTION_EVENT, 0);
+    ASSERT_NE(event, nullptr);
+    ASSERT_LT(event->GetUid(), SYS_APP_UID_THRESHOLD);
+    source.HandlerEvent(event, true);
+    ASSERT_EQ(event->GetPipelineInfo(), "SysEventPipeline");
 }

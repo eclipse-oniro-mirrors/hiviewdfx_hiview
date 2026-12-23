@@ -32,7 +32,7 @@ class SysEventReceiver : public EventReceiver {
 public:
     explicit SysEventReceiver(SysEventSource& source): eventSource(source) {};
     ~SysEventReceiver() override {};
-    void HandlerEvent(std::shared_ptr<EventRaw::RawData> rawData) override;
+    void HandlerEvent(std::shared_ptr<EventRaw::RawData> rawData, bool authenticated) override;
 private:
     SysEventSource& eventSource;
 };
@@ -44,13 +44,14 @@ public:
     void StartEventSource() override;
     void Recycle(PipelineEvent *event) override;
     void PauseDispatch(std::weak_ptr<Plugin> plugin) override;
-    void HandlerEvent(std::shared_ptr<SysEvent> event);
+    void HandlerEvent(std::shared_ptr<SysEvent> event, bool authenticated);
 
 private:
     bool PublishPipelineEvent(std::shared_ptr<PipelineEvent> event);
 
     EventServer eventServer_;
     PlatformMonitor platformMonitor_;
+    std::map<int32_t, int> systemUidMap_;
 };
 } // namespace HiviewDFX
 } // namespace OHOS

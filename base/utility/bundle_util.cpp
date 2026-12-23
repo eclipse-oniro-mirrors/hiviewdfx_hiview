@@ -151,6 +151,20 @@ bool IsDebugHap(const int32_t uid)
     HIVIEW_LOGI("The is debug of %{public}s is %{public}d", bundleName.c_str(), info.applicationInfo.debug);
     return info.applicationInfo.debug;
 }
+
+bool IsSystemHap(const int32_t uid)
+{
+    std::string bundleName = GetApplicationNameById(uid);
+    AppExecFwk::BundleMgrClient client;
+    AppExecFwk::BundleInfo info;
+    if (!client.GetBundleInfo(bundleName, AppExecFwk::BundleFlag::GET_BUNDLE_INFO_EXCLUDE_EXT,
+        info, AppExecFwk::Constants::ALL_USERID)) {
+        HIVIEW_LOGE("Failed to query BundleInfo from bms, bundle:%{public}s.", bundleName.c_str());
+        return false;
+    }
+    HIVIEW_LOGI("The is system app of %{public}s is %{public}d", bundleName.c_str(), info.applicationInfo.isSystemApp);
+    return info.applicationInfo.isSystemApp;
+}
 }
 }
 }
