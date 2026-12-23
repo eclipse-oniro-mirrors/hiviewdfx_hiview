@@ -134,6 +134,12 @@ int64_t InputMonitor::GetInputTime(const std::string& sceneId, PerfActionType ty
     return inputTime;
 }
 
+int64_t InputMonitor::GetLastUpTimeRaw()
+{
+    std::lock_guard<std::mutex> Lock(mMutex);
+    return mInputTime[LAST_UP].inputTime;
+}
+
 void InputMonitor::SetVsyncTime(int64_t val)
 {
     std::lock_guard<std::mutex> Lock(mMutex);
