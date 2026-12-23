@@ -36,12 +36,12 @@ public:
     void OnSceneStop(const SceneType& type);
     void OnSceneStart(const SceneType& type, const std::string& sceneId);
     void OnSceneStop(const SceneType& type, const std::string& sceneId);
-    SceneRecord* GetRecordByType(const SceneType& type);
+    std::unique_ptr<SceneRecord> GetRecordByType(const SceneType& type);
     uint64_t GetSceneTag();
     uint64_t GetSceneTagByType(const SceneType& type);
 private:
     mutable std::mutex mMutex;
-    std::map<SceneType, SceneRecord*> sceneBoard;
+    std::map<SceneType, std::unique_ptr<SceneRecord>> sceneBoard;
 };
 
 class SceneMonitor : public IAnimatorCallback, public ISceneCallback {

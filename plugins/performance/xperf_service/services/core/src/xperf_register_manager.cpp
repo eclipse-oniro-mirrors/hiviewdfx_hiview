@@ -21,6 +21,8 @@
 namespace OHOS {
 namespace HiviewDFX {
 
+static constexpr size_t MAX_CALLBACKS_PER_CODE = 10;
+
 XperfRegisterManager &XperfRegisterManager::GetInstance()
 {
     static XperfRegisterManager instance;
@@ -47,7 +49,19 @@ int32_t XperfRegisterManager::RegisterEventListener(const std::string& caller, c
         if (cbs == evtCallbackMap.end()) {
             std::vector<sptr<IEventCallback>> vtr = {cb};
             evtCallbackMap[code] = vtr;
-        } else {
+            continue;
+        }
+        if (cbs->second.size() > MAX_CALLBACKS_PER_CODE) {
+            return XPERF_SERVICE_ERR; // failed
+        }
+        bool exist = false;
+        for (auto& existing : cbs->second) {
+            if (existing == cb) {
+                exist = true;
+                break;
+            }
+        }
+        if (!exist) {
             cbs->second.push_back(cb);
         }
     }
@@ -56,13 +70,17 @@ int32_t XperfRegisterManager::RegisterEventListener(const std::string& caller, c
 
 void XperfRegisterManager::PostEvent(int eventCode, const std::string& eventData)
 {
-    std::unique_lock<std::shared_timed_mutex> lock(mMutex);
-    auto it = evtCallbackMap.find(eventCode);
-    if (it == evtCallbackMap.end()) {
-        LOGW("no listener for event:%{public}d", eventCode);
-        return;
+    std::vector<sptr<IEventCallback>> cbs;
+    {
+        std::shared_lock<std::shared_timed_mutex> lock(mMutex);
+        auto it = evtCallbackMap.find(eventCode);
+        if (it == evtCallbackMap.end()) {
+            LOGW("no listener for event:%{public}d", eventCode);
+            return;
+        }
+        cbs = it->second;
     }
-    for (auto& cb: it->second) {
+    for (auto& cb : cbs) {
         if (cb != nullptr) {
             cb->OnXperfEvent(eventCode, eventData);
         }

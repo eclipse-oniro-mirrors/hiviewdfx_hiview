@@ -45,9 +45,9 @@ void SceneManager::OnSceneStart(const SceneType& type)
     std::lock_guard<std::mutex> Lock(mMutex);
     auto it = sceneBoard.find(type);
     if (it == sceneBoard.end()) {
-        SceneRecord* newRecord = GetRecordByType(type);
+        auto newRecord = GetRecordByType(type);
         newRecord->StartRecord(type);
-        sceneBoard.insert(std::pair<SceneType, SceneRecord*> (type, newRecord));
+        sceneBoard[type] = std::move(newRecord);
     } else {
         sceneBoard[type]->StartRecord(type);
     }
@@ -70,9 +70,9 @@ void SceneManager::OnSceneStart(const SceneType& type, const std::string& sceneI
     std::lock_guard<std::mutex> Lock(mMutex);
     auto it = sceneBoard.find(type);
     if (it == sceneBoard.end()) {
-        SceneRecord* newRecord = GetRecordByType(type);
+        auto newRecord = GetRecordByType(type);
         newRecord->StartRecord(type, sceneId);
-        sceneBoard.insert(std::pair<SceneType, SceneRecord*> (type, newRecord));
+        sceneBoard[type] = std::move(newRecord);
     } else {
         sceneBoard[type]->StartRecord(type, sceneId);
     }
@@ -91,21 +91,21 @@ void SceneManager::OnSceneStop(const SceneType& type, const std::string& sceneId
     return;
 }
 
-SceneRecord* SceneManager::GetRecordByType(const SceneType& type)
+std::unique_ptr<SceneRecord> SceneManager::GetRecordByType(const SceneType& type)
 {
     switch (type) {
         case NON_EXPERIENCE_ANIMATOR:
-            return new NonExperienceAnimator();
+            return std::make_unique<NonExperienceAnimator>();
         case NON_EXPERIENCE_WINDOW:
-            return new NonExperienceWindow();
+            return std::make_unique<NonExperienceWindow>();
         case APP_START:
-            return new NonExperienceAppStart();
+            return std::make_unique<NonExperienceAppStart>();
         case PAGE_LOADING:
-            return new NonExperiencePageLoading();
+            return std::make_unique<NonExperiencePageLoading>();
         case APP_RESPONSE:
-            return new NonExperienceResponse();
+            return std::make_unique<NonExperienceResponse>();
         default:
-            return new SceneRecord();
+            return std::make_unique<SceneRecord>();
     }
 }
 
