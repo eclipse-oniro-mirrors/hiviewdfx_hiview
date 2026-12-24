@@ -104,7 +104,14 @@ PerfReporter& PerfReporter::GetInstance()
 
 void PerfReporter::ReportJankFrameApp(double jank, int32_t jankThreshold)
 {
+    if (!std::isfinite(jank) || jank < 0) {
+        return;
+    }
     if (jank >= static_cast<double>(jankThreshold)) {
+        constexpr double MAX_SAFE_JANK = static_cast<double>(INT64_MAX) / SINGLE_FRAME_TIME;
+        if (jank > MAX_SAFE_JANK) {
+            jank = MAX_SAFE_JANK;
+        }
         JankInfo jankInfo;
         jankInfo.skippedFrameTime = static_cast<int64_t>(jank * SINGLE_FRAME_TIME);
         jankInfo.baseInfo = SceneMonitor::GetInstance().GetBaseInfo();

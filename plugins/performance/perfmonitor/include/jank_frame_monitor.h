@@ -46,7 +46,7 @@ public:
     void SetJankFrameRecordBeginTime(int64_t val);
     int64_t GetJankFrameRecordBeginTime();
     int32_t GetJankFrameTotalCount();
-    const std::vector<uint16_t>& GetJankFrameRecord();
+    std::vector<uint16_t> GetJankFrameRecord();
     bool JankFrameRecordIsEmpty();
 
 private:

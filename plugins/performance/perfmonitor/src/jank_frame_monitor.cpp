@@ -163,7 +163,7 @@ int32_t JankFrameMonitor::GetJankFrameTotalCount()
     return jankFrameTotalCount;
 }
 
-const std::vector<uint16_t>& JankFrameMonitor::GetJankFrameRecord()
+std::vector<uint16_t> JankFrameMonitor::GetJankFrameRecord()
 {
     std::lock_guard<std::mutex> Lock(mMutex);
     return jankFrameRecord;

@@ -217,6 +217,7 @@ public:
     virtual void StopRecord(const SceneType& sType);
     virtual void StartRecord(const SceneType& sType, const std::string& sId);
     virtual void StopRecord(const SceneType& sType, const std::string& sId);
+    virtual ~SceneRecord() = default;
 public:
     SceneType type{APP_FOREGROUND};
     std::string sceneId;
