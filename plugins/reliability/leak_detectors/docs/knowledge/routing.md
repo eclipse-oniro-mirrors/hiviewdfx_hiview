@@ -156,7 +156,7 @@
 | Dump | `notify_leak_dump_state` + `NotifyLeakDealForkProcess`：fork 子进程处理 | |
 | 上报 | `notify_leak_report_state` | |
 | 移除 | `notify_leak_removal_state` | |
-| OOM 路径 | `HandleJsvmOomEvent`/`HandleV8OomEvent` → `NotifyLeakDetector::ProcessEventListenening("OOMDump", ...)` | ArkWeb JS engine 生成 2 个 rawheap 文件，`TryReplaceArkwebRawheap` 保留较新者，`AdjustArkwebWaitTime` 延迟 30s 等待第 2 个文件 |
+| OOM 路径 | `HandleJsvmOomEvent`/`HandleV8OomEvent` → `NotifyLeakDetector::ProcessEventListenening("OOMDump", ...)` | ArkWeb JS engine 可能生成 2 个 rawheap 文件，`PAGE_MEM_LEAK` 的 `RAWHEAP_TIMESTAMP` 指定目标文件，文件到达时按文件名包含的时间戳判定是否打包，不匹配则删除 |
 
 ### FL-06: RSS 内存泄漏检测功能线
 

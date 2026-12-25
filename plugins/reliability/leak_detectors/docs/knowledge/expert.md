@@ -21,7 +21,7 @@
 11. **禁止在 OverLimitEvent 等事件处理路径的状态转移中忽略 WaitingKillList** — 进程在 WaitingKillList 等待 kill 期间再次触发 OverLimitEvent 时，必须进入 `PROC_FINISHED_STATE` 而非 `PROC_DUMP_STATE`/`PROC_REMOVAL_STATE`，否则会重复 dump 或中断 kill 流程（`kernel_leak/kernel_leak_detector.cpp` 的 `OverLimitEvent`，DTS2026050926030）。
 12. **禁止 `OverBaseProcesses` 结构体缺失 `uid` 字段** — `uid` 未设置时默认为 0，下游 hiappevent 校验不通过，AppEvent（external 维测）事件无法发送，是最严重的维测信息缺失（`kernel_leak/kernel_leak_info.h`，DTS2026050926030）。
 13. **禁止 kill 操作后不调用 `SetProcessDied` 回写结果** — 否则 `IsDied()` 始终为 false，`DoWaitKillPreload` kill 结果检查失效，`PreloadApplication` 恢复逻辑无法触发（`native_leak/native_leak_removal_state.cpp` 的 `HandleKillProcess`，DTS2026050926030）。
-14. **禁止在 ArkWeb JS engine OOM 路径直接丢弃较早的 rawheap 文件而不比较时间戳** — ArkWeb JS engine OOM 生成 2 个 rawheap 文件（85% + 95% 阈值），`TryReplaceArkwebRawheap` 必须按文件名时间戳段比较，保留较新者，丢弃较旧者；直接覆盖会丢失有效的 95% 阈值 dump（`notify_leak/notify_leak_detector.cpp`）。
+14. **禁止打包文件名不包含 `RAWHEAP_TIMESTAMP` 的 arkweb_jsheap 文件** — `PAGE_MEM_LEAK` 事件携带 `RAWHEAP_TIMESTAMP`（取值为目标文件时间戳），`HandleV8OomEvent` 写入 `NotifyProcessInfo::rawheapTimestamp`；`HandleThirdPartyLeak` 通过 `IsArkwebFileTimestampAllowed` 校验文件名包含该时间戳，不匹配的文件直接删除。文件到达时即可判定是否需要打包，因此 ArkWeb OOM 不再需要新旧文件替换逻辑；仅保留"文件先到、sysevent 后到"的场景等待，ARKWEB_LEAK 最多等待 2 分钟（`ARKWEB_MAX_RETRY_CNT`），其他类型维持短重试（`notify_leak/notify_leak_detector.cpp`）。
 
 ---
 
@@ -59,7 +59,7 @@
 | OverLimitEvent 状态转移未检查 WaitingKillList | 进程在 WaitingKillList 等待期间被重复 dump 或 kill 流程中断 | 状态转移前调用 `WaitingKillList::IsInWaitingKillList`，命中则进入 `PROC_FINISHED_STATE` |
 | `OverBaseProcesses` 缺 uid | AppEvent（external 维测）发送失败，hiappevent 校验不通过 | 必须调用 `DfrUtil::GetInstance().GetProcessUid(pid)` 设置 uid |
 | `HandleKillProcess` 后未调 `SetProcessDied` | `IsDied()` 始终 false，`PreloadApplication` 恢复逻辑失效 | kill 后调用 `nlInfo->SetProcessDied(nlInfo->CheckIfProcessAlive())` 回写结果 |
-| ArkWeb JS engine OOM 第二个 rawheap 文件丢失 | dump 时使用旧的 85% 阈值文件，丢失 95% 阈值 dump | `TryReplaceArkwebRawheap` 比较时间戳保留较新者；`AdjustArkwebWaitTime` 延迟 30s 等待第二个文件 |
+| ArkWeb JS engine OOM 打包了错误快照 | 不区分文件 | `RAWHEAP_TIMESTAMP` 指定目标文件时间戳，文件到达时 `IsArkwebFileTimestampAllowed` 过滤，匹配才打包，不匹配直接删除 |
 | OOM resourceType 与 NotifyType 不匹配 | hiappevent 上报 resourceType 错误，下游分析归类错误 | `FillResourceTypeByNotifyType` 按 NotifyType 返回对应字符串 |
 
 ---
@@ -81,8 +81,8 @@
 | kill 回调 AppEvent 发送失败 | 改 hiappevent 校验逻辑 | 检查 `OverBaseProcesses.uid` 是否通过 `GetProcessUid(pid)` 设置（uid=0 校验失败） |
 | kill 后 PreloadApplication 不恢复 | 改 PreloadApplication 逻辑 | 检查 `HandleKillProcess` 后是否调用 `SetProcessDied` 回写 kill 结果 |
 | WaitingKillList 中进程被重复 dump | 改 dump_state 逻辑 | OverLimitEvent 状态转移前检查 `WaitingKillList::IsInWaitingKillList`，命中则 `PROC_FINISHED_STATE` |
-| ArkWeb JS engine OOM 只 dump 一次 | 增大 waitTime | `AdjustArkwebWaitTime` 对 arkweb_jsheap 文件强制返回 `max(waitTime, PENDING_RAWHEAP_WAIT=30s)` |
-| ArkWeb JS engine OOM 旧文件残留 | 不处理 | `TryReplaceArkwebRawheap` 比较时间戳后 `DfrUtil::RemoveFile` 删除较旧文件 |
+| ArkWeb JS engine OOM 打包了错误快照 | 不区分文件 | `RAWHEAP_TIMESTAMP` 指定目标文件时间戳，`IsArkwebFileTimestampAllowed` 过滤并删除文件名不含该时间戳的文件 |
+| ArkWeb JS engine OOM 误等待/误替换文件 | 沿用旧的等待替换逻辑 | 文件到达时已知时间戳，直接判定是否打包，删除 `AdjustArkwebWaitTime` 与 `TryReplaceArkwebRawheap` |
 
 ---
 
