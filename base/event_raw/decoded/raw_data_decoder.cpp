@@ -20,6 +20,9 @@
 namespace OHOS {
 namespace HiviewDFX {
 namespace EventRaw {
+namespace {
+constexpr unsigned int MAX_UINT_TYPE_BITS = sizeof(uint64_t) * 8;
+}
 bool RawDataDecoder::FloatingNumberDecoded(uint8_t* rawData, const size_t maxLen, size_t& pos, double& dest)
 {
     if (rawData == nullptr || pos >= maxLen) {
@@ -97,6 +100,9 @@ bool RawDataDecoder::UnsignedVarintDecoded(uint8_t* rawData, const size_t maxLen
     if (rawData[pos++] & TAG_BYTE_BOUND) {
         do {
             if (pos >= maxLen) {
+                return false;
+            }
+            if (offset >= MAX_UINT_TYPE_BITS) {
                 return false;
             }
             val |= (static_cast<uint64_t>(rawData[pos] & NON_TAG_BYTE_MASK) << offset);

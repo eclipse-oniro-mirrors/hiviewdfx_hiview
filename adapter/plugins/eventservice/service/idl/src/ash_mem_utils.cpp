@@ -119,13 +119,18 @@ bool AshMemUtils::ReadBulkData(MessageParcel& parcel, std::vector<std::u16string
     }
     uint32_t offset = 0;
     for (uint32_t i = 0; i < allSize.size(); i++) {
+        if (allSize[i] == 0) {
+            HILOG_ERROR(LOG_CORE, "invalid string item size");
+            CloseAshmem(ashmem);
+            return false;
+        }
         auto origin = ashmem->ReadFromAshmem(allSize[i], offset);
         if (origin == nullptr) {
             HIVIEW_LOGE("invalid ash memory");
             CloseAshmem(ashmem);
             return false;
         }
-        dest.emplace_back(Str8ToStr16(std::string(reinterpret_cast<const char*>(origin))));
+        dest.emplace_back(Str8ToStr16(std::string(reinterpret_cast<const char*>(origin), allSize[i] - 1)));
         offset += allSize[i];
     }
     CloseAshmem(ashmem);

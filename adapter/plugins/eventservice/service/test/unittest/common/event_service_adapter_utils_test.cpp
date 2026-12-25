@@ -140,6 +140,25 @@ HWTEST_F(EventServiceAdapterUtilsTest, EventServiceAdapterUtilsTest002, TestSize
 }
 
 /**
+ * @tc.name: EventServiceAdapterUtilsTest004
+ * @tc.desc: test ReadBulkData with zero string item size
+ * @tc.type: FUNC
+ * @tc.require: issueIBT9BB
+ */
+HWTEST_F(EventServiceAdapterUtilsTest, EventServiceAdapterUtilsTest004, TestSize.Level1)
+{
+    MessageParcel msgParcel;
+    std::vector<uint32_t> allSize = {0};
+    ASSERT_TRUE(msgParcel.WriteUInt32Vector(allSize));
+    auto ashmem = GetAshmem();
+    ASSERT_NE(ashmem, nullptr);
+    ASSERT_TRUE(msgParcel.WriteAshmem(ashmem));
+    std::vector<std::u16string> dest;
+    ASSERT_FALSE(AshMemUtils::ReadBulkData(msgParcel, dest));
+    AshMemUtils::CloseAshmem(ashmem);
+}
+
+/**
  * @tc.name: EventServiceAdapterUtilsTest003
  * @tc.desc: test IsCompliantEvent of CompliantEventChecker
  * @tc.type: FUNC
