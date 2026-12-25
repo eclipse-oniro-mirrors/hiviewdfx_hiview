@@ -883,6 +883,21 @@ HWTEST_F(EventRawEncodedTest, RawDataBuilderTest001, testing::ext::TestSize.Leve
 }
 
 /**
+ * @tc.name: UnsignedVarintDecodedOverflowTest001
+ * @tc.desc: Test UnsignedVarintDecoded with offset exceeding uint64 bit width
+ * @tc.type: FUNC
+ * @tc.require: issueI7X274
+ */
+HWTEST_F(EventRawEncodedTest, UnsignedVarintDecodedOverflowTest001, testing::ext::TestSize.Level1)
+{
+    constexpr size_t dataLen = 11; // enough bytes to make offset reach 64
+    std::vector<uint8_t> rawData(dataLen, 0xFF); // all bits set to keep loop going
+    size_t pos = 0;
+    uint64_t dest = 0;
+    ASSERT_FALSE(RawDataDecoder::UnsignedVarintDecoded(rawData.data(), dataLen, pos, dest));
+}
+
+/**
  * @tc.name: RawDataBuilderTest002
  * @tc.desc: Test api interfaces of RawDataBuilder class
  * @tc.type: FUNC
