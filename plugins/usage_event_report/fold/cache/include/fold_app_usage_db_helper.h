@@ -125,10 +125,6 @@ public:
     int QueryRawEventIndex(const std::string& bundleName, int rawId);
     void QueryAppEventRecords(int startIndex, int64_t dayStartTime, const std::string& bundleName,
         std::vector<AppEventRecord>& records);
-#if FOLD_PC_COUNT_DURATION_ENABLE
-    void QueryDisplayModeEventRecords(int startIndex, int64_t dayStartTime, const std::string& bundleName,
-        std::vector<AppEventRecord>& records);
-#endif // FOLD_PC_COUNT_DURATION_ENABLE
     bool IsReadEventSucc(std::shared_ptr<NativeRdb::AbsSharedResultSet> rs, FoldAppUsageRawEvent& evt);
 
 private:

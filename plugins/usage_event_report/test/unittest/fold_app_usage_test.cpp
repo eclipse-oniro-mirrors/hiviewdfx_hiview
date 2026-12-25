@@ -498,21 +498,53 @@ HWTEST_F(FoldAppUsageTest, FoldAppUsageTest011, TestSize.Level1)
 
 /**
  * @tc.name: FoldAppUsageTest012
- * @tc.desc: test coordination mode enter and exit events.
+ * @tc.desc: test coordination duration is settled incrementally: one 1107 row per
+ *           foreground app, settled when the app goes background or mode exits.
  * @tc.type: FUNC
  */
 HWTEST_F(FoldAppUsageTest, FoldAppUsageTest012, TestSize.Level1)
 {
+    // 1. app A goes foreground
+    SysEventCreator creatorFocusA("WINDOWMANAGER", "FOCUS_WINDOW", SysEventCreator::BEHAVIOR);
+    creatorFocusA.SetKeyValue("PID", 1111);
+    creatorFocusA.SetKeyValue("UID", 20020019);
+    creatorFocusA.SetKeyValue("BUNDLE_NAME", "coord_app_a");
+    creatorFocusA.SetKeyValue("WINDOW_TYPE", 1);
+    auto eventFocusA = std::make_shared<SysEvent>("test", nullptr, creatorFocusA);
+
+    // 2. enter coordination mode, segment app = A
+    SysEventCreator creatorEnter("WINDOWMANAGER", "DISPLAY_MODE", SysEventCreator::BEHAVIOR);
+    creatorEnter.SetKeyValue("FOLD_DISPLAY_MODE", 4);
+    auto eventEnter = std::make_shared<SysEvent>("test", nullptr, creatorEnter);
+
+    // 3. app B goes foreground: A goes background, A's coordination duration settled to 1107
+    SysEventCreator creatorFocusB("WINDOWMANAGER", "FOCUS_WINDOW", SysEventCreator::BEHAVIOR);
+    creatorFocusB.SetKeyValue("PID", 1111);
+    creatorFocusB.SetKeyValue("UID", 20020019);
+    creatorFocusB.SetKeyValue("BUNDLE_NAME", "coord_app_b");
+    creatorFocusB.SetKeyValue("WINDOW_TYPE", 1);
+    auto eventFocusB = std::make_shared<SysEvent>("test", nullptr, creatorFocusB);
+
+    // 4. exit coordination mode: B's coordination duration settled to 1107
+    SysEventCreator creatorExit("WINDOWMANAGER", "DISPLAY_MODE", SysEventCreator::BEHAVIOR);
+    creatorExit.SetKeyValue("FOLD_DISPLAY_MODE", 2);
+    auto eventExit = std::make_shared<SysEvent>("test", nullptr, creatorExit);
+
+    FoldEventCacher cacher("/data/test/");
+    cacher.ProcessEvent(eventFocusA);
+    cacher.ProcessEvent(eventEnter);
+    cacher.ProcessEvent(eventFocusB);
+    cacher.ProcessEvent(eventExit);
+
     FoldAppUsageDbHelper dbHelper("/data/test/");
-    AppEventRecord recordCoord1{1105, 1000, "coord_app", 110, 4, 1, 4, "1", g_startTime};
-    AppEventRecord recordCoord2{1106, 2000, "coord_app", 110, 4, 4, 1, "1", g_startTime + g_hourGapTime};
-
-    EXPECT_EQ(dbHelper.AddAppEvent(recordCoord1), 0);
-    EXPECT_EQ(dbHelper.AddAppEvent(recordCoord2), 0);
-
-    std::vector<AppEventRecord> records;
-    dbHelper.QueryDisplayModeEventRecords(1, -1, "coord_app", records);
-    EXPECT_EQ(records.size(), 2);
+    // A's coordination duration is settled when A goes background, not when mode exits
+    int indexA = dbHelper.QueryRawEventIndex("coord_app_a", FoldEventId::EVENT_COUNT_COORDINATION_DURATION);
+    ASSERT_TRUE(indexA != 0);
+    // B's coordination duration is settled when coordination mode exits
+    int indexB = dbHelper.QueryRawEventIndex("coord_app_b", FoldEventId::EVENT_COUNT_COORDINATION_DURATION);
+    ASSERT_TRUE(indexB != 0);
+    int indexExit = dbHelper.QueryRawEventIndex("coord_app_b", FoldEventId::EVENT_EXIT_COORDINATION_MODE);
+    ASSERT_TRUE(indexExit != 0);
 
     FileUtil::ForceRemoveDirectory("/data/test/sys_event_logger/", true);
 }

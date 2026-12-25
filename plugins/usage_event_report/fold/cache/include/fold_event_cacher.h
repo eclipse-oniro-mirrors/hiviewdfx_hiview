@@ -50,11 +50,9 @@ private:
     int32_t GetWindowModeOfFocusedApp();
 #if FOLD_PC_COUNT_DURATION_ENABLE
     void ProcessDisplayModeChangedEvent(std::shared_ptr<SysEvent> event);
-    void CountCoordinationDuration(AppEventRecord& appEventRecord);
     void UpdateDisplayMode(int32_t displayMode);
-    int GetCoordinationStartIndex(const std::string& bundleName);
-    void CalculateCoordinationDuration(
-        uint64_t dayStartTime, std::vector<AppEventRecord> &records, std::map<int, uint64_t> &durations);
+    void SaveCoordinationSegment(const std::string& bundleName, int64_t startTs, int64_t endTs,
+        int64_t endWallTime);
 #endif // FOLD_PC_COUNT_DURATION_ENABLE
 
 private:
@@ -68,7 +66,8 @@ private:
 #if FOLD_PC_COUNT_DURATION_ENABLE
     int32_t displayMode_ = 0;
     int32_t predisplayMode_ = 0;
-    std::string coordinationAppName_ = "";
+    int64_t coordinationSegStartTs_ = 0;
+    std::string coordinationSegApp_;
 #endif // FOLD_PC_COUNT_DURATION_ENABLE
 };
 } // namespace HiviewDFX
