@@ -490,7 +490,6 @@ uint32_t FoldAppUsageInfo::GetAppUsage() const
         nVer + nHor + tFull + lmVer + lmHor;
 #if FOLD_PC_COUNT_DURATION_ENABLE
     tmp += foldKbVer;
-    tmp += foldDisplayCoordination;
 #endif // FOLD_PC_COUNT_DURATION_ENABLE
     return tmp;
 }
@@ -628,45 +627,6 @@ int FoldAppUsageDbHelper::QueryRawEventIndex(const std::string& bundleName, int 
     resultSet->Close();
     return index;
 }
-
-#if FOLD_PC_COUNT_DURATION_ENABLE
-void FoldAppUsageDbHelper::QueryDisplayModeEventRecords(
-    int startIndex, int64_t dayStartTime, const std::string &bundleName, std::vector<AppEventRecord> &records)
-{
-    std::lock_guard<std::mutex> lockGuard(dbMutex_);
-    if (rdbStore_ == nullptr) {
-        HIVIEW_LOGE("dbStore is nullptr");
-        return;
-    }
-    NativeRdb::RdbPredicates predicates(LOG_DB_TABLE_NAME);
-    predicates.EqualTo(FIELD_BUNDLE_NAME, bundleName);
-    predicates.GreaterThanOrEqualTo(FIELD_ID, startIndex);
-    predicates.GreaterThanOrEqualTo(FIELD_HAPPEN_TIME, dayStartTime);
-    predicates.OrderByAsc(FIELD_ID);
-    std::vector<std::string> columns = {FIELD_EVENT_ID, FIELD_TS, FIELD_DISPLAY_MODE, FIELD_PRE_DISPLAY_MODE,
-        FIELD_VERSION_NAME, FIELD_HAPPEN_TIME, FIELD_BUNDLE_NAME};
-    auto resultSet = rdbStore_->Query(predicates, columns);
-    if (resultSet == nullptr) {
-        HIVIEW_LOGE("failed to query event event");
-        return;
-    }
-    while (resultSet->GoToNextRow() == NativeRdb::E_OK) {
-        NativeRdb::RowEntity entity;
-        if (resultSet->GetRow(entity) != NativeRdb::E_OK) {
-            HIVIEW_LOGI("failed to read row entity from result set");
-            resultSet->Close();
-            return;
-        }
-        AppEventRecord record;
-        ParseEntity(entity, record);
-        if (record.rawid == FoldEventId::EVENT_ENTER_COORDINATION_MODE ||
-            record.rawid == FoldEventId::EVENT_EXIT_COORDINATION_MODE) {
-            records.emplace_back(record);
-        }
-    }
-    resultSet->Close();
-}
-#endif // FOLD_PC_COUNT_DURATION_ENABLE
 
 void FoldAppUsageDbHelper::QueryAppEventRecords(int startIndex, int64_t dayStartTime, const std::string& bundleName,
     std::vector<AppEventRecord>& records)

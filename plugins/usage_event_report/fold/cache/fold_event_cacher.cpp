@@ -176,55 +176,42 @@ void FoldEventCacher::ProcessDisplayModeChangedEvent(std::shared_ptr<SysEvent> e
     if (predisplayMode_ != FOLD_DISPLAY_MODE_COORDINATION && displayMode_ == FOLD_DISPLAY_MODE_COORDINATION) {
         appEventRecord.rawid = FoldEventId::EVENT_ENTER_COORDINATION_MODE;
         dbHelper_->AddAppEvent(appEventRecord);
-        coordinationAppName_ = appEventRecord.bundleName;
+        coordinationSegStartTs_ = appEventRecord.ts;
+        coordinationSegApp_ = focusedAppPair_.second ? focusedAppPair_.first : "";
     } else if (predisplayMode_ == FOLD_DISPLAY_MODE_COORDINATION && displayMode_ != FOLD_DISPLAY_MODE_COORDINATION) {
         appEventRecord.rawid = FoldEventId::EVENT_EXIT_COORDINATION_MODE;
-        appEventRecord.bundleName = coordinationAppName_;
         dbHelper_->AddAppEvent(appEventRecord);
-        CountCoordinationDuration(appEventRecord);
+        // settle the last coordination segment incrementally, one 1107 row per foreground app
+        SaveCoordinationSegment(coordinationSegApp_, coordinationSegStartTs_, appEventRecord.ts,
+            appEventRecord.happenTime);
+        coordinationSegApp_.clear();
+        coordinationSegStartTs_ = 0;
     }
 }
  
-void FoldEventCacher::CountCoordinationDuration(AppEventRecord& appEventRecord)
+void FoldEventCacher::SaveCoordinationSegment(const std::string& bundleName, int64_t startTs,
+    int64_t endTs, int64_t endWallTime)
 {
-    int startIndex = GetCoordinationStartIndex(coordinationAppName_);
-    int64_t dayStartTime = TimeUtil::Get0ClockStampMs();
-    std::vector<AppEventRecord> records;
-    dbHelper_->QueryDisplayModeEventRecords(startIndex, dayStartTime, coordinationAppName_, records);
-    std::map<int, uint64_t> durations;
-    CalculateCoordinationDuration(dayStartTime, records, durations);
-    AppEventRecord newRecord;
-    newRecord.rawid = FoldEventId::EVENT_COUNT_COORDINATION_DURATION;
-    newRecord.ts = static_cast<int64_t>(TimeUtil::GetBootTimeMs());
-    newRecord.preDisplayMode = predisplayMode_;
-    newRecord.displayMode = displayMode_;
-    newRecord.bundleName = coordinationAppName_;
-    newRecord.happenTime = static_cast<int64_t>(TimeUtil::GenerateTimestamp()) / MILLISEC_TO_MICROSEC;
-    dbHelper_->AddAppEvent(newRecord, durations);
-}
- 
-void FoldEventCacher::CalculateCoordinationDuration(uint64_t dayStartTime,
-    std::vector<AppEventRecord>& records, std::map<int, uint64_t>& durations)
-{
-    if (records.empty()) {
+    if (bundleName.empty() || endTs <= startTs) {
         return;
     }
-    auto it = records.begin();
-    if (it->rawid == FoldEventId::EVENT_EXIT_COORDINATION_MODE) {
-        Accumulative(FOLD_DISPLAY_MODE_COORDINATION, (it->happenTime - dayStartTime), durations);
+    int64_t todayStart = TimeUtil::Get0ClockStampMs();
+    int64_t todayStartBootTs = endTs - (endWallTime - todayStart);
+    int64_t segStart = (startTs > todayStartBootTs) ? startTs : todayStartBootTs;
+    if (endTs <= segStart) {
+        return;
     }
-    auto preIt = it;
-    it++;
-    for (; it != records.end(); it++) {
-        if (it->rawid == FoldEventId::EVENT_EXIT_COORDINATION_MODE &&
-            preIt->rawid == FoldEventId::EVENT_ENTER_COORDINATION_MODE) {
-            uint64_t duration = (it->ts > preIt->ts) ? static_cast<uint64_t>(it->ts - preIt->ts) : 0;
-            if (predisplayMode_ == FOLD_DISPLAY_MODE_COORDINATION) {
-                Accumulative(FOLD_DISPLAY_MODE_COORDINATION, duration, durations);
-            }
-        }
-        preIt = it;
-    }
+    AppEventRecord record;
+    record.rawid = FoldEventId::EVENT_COUNT_COORDINATION_DURATION;
+    record.ts = endTs;
+    record.bundleName = bundleName;
+    record.preDisplayMode = predisplayMode_;
+    record.displayMode = displayMode_;
+    record.happenTime = endWallTime;
+    std::map<int, uint64_t> durations;
+    durations[ScreenFoldStatus::FOLD_DISPLAY_MODE_COORDINATION_STATUS] =
+        static_cast<uint64_t>(endTs - segStart);
+    dbHelper_->AddAppEvent(record, durations);
 }
 #endif // FOLD_PC_COUNT_DURATION_ENABLE
 
@@ -268,6 +255,14 @@ void FoldEventCacher::ProcessForegroundEvent(std::shared_ptr<SysEvent> event)
 #endif // FOLD_PC_COUNT_DURATION_ENABLE
 
     dbHelper_->AddAppEvent(appEventRecord);
+#if FOLD_PC_COUNT_DURATION_ENABLE
+    if (displayMode_ == FOLD_DISPLAY_MODE_COORDINATION) {
+        if (coordinationSegApp_.empty()) {
+            coordinationSegStartTs_ = appEventRecord.ts;
+        }
+        coordinationSegApp_ = focusedAppPair_.first;
+    }
+#endif // FOLD_PC_COUNT_DURATION_ENABLE
 }
 
 void FoldEventCacher::ProcessBackgroundEvent(std::shared_ptr<SysEvent> event)
@@ -282,6 +277,14 @@ void FoldEventCacher::ProcessBackgroundEvent(std::shared_ptr<SysEvent> event)
     appEventRecord.happenTime = static_cast<int64_t>(event->happenTime_);
 
     dbHelper_->AddAppEvent(appEventRecord);
+#if FOLD_PC_COUNT_DURATION_ENABLE
+    if (displayMode_ == FOLD_DISPLAY_MODE_COORDINATION && !coordinationSegApp_.empty()) {
+        SaveCoordinationSegment(coordinationSegApp_, coordinationSegStartTs_, appEventRecord.ts,
+            appEventRecord.happenTime);
+        coordinationSegApp_.clear();
+        coordinationSegStartTs_ = appEventRecord.ts;
+    }
+#endif // FOLD_PC_COUNT_DURATION_ENABLE
     CountLifeCycleDuration(appEventRecord);
 }
 
@@ -410,11 +413,6 @@ int FoldEventCacher::GetStartIndex(const std::string& bundleName)
 }
 
 #if FOLD_PC_COUNT_DURATION_ENABLE
-int FoldEventCacher::GetCoordinationStartIndex(const std::string& bundleName)
-{
-    return dbHelper_->QueryRawEventIndex(bundleName, FoldEventId::EVENT_ENTER_COORDINATION_MODE);
-}
-
 void FoldEventCacher::UpdateDisplayMode(int32_t displayMode)
 {
     displayMode_ = displayMode;
