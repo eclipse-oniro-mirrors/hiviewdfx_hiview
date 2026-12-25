@@ -31,6 +31,16 @@ CollectResult<std::vector<std::string>> HiViewServiceTraceDelegate::DumpSnapshot
     return TraceCalling<std::vector<std::string>>(proxyHandler);
 }
 
+void HiViewServiceTraceDelegate::AsyncTraceDump(
+    int32_t client, const std::string& outputPath, std::shared_ptr<UCollectClient::AsyncTraceDumpCallBack> callback)
+{
+    auto remote = RemoteService::GetHiViewRemoteService();
+    if (remote == nullptr) {
+        return;
+    }
+    HiviewServiceAbilityProxy(remote).AsyncTraceDump(client, outputPath, new AsyncTraceDumpCbStub(callback));
+}
+
 CollectResult<int32_t> HiViewServiceTraceDelegate::OpenTrace(const std::vector<std::string>& tags,
     const UCollectClient::TraceParam& param, const std::vector<int32_t>& filterPids)
 {

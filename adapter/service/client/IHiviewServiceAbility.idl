@@ -14,6 +14,7 @@
  */
 
 package OHOS.HiviewDFX;
+import IAsyncTraceDumpCallback;
 import IRequestTraceCallback;
 import IRequestUiTreeCallback;
 
@@ -45,4 +46,5 @@ interface IHiviewServiceAbility {
     [oneway] void RequestUiTree([in] int pid, [in] IRequestUiTreeCallback cb);
     void IsolateSubProcess([in] String packageName, [in] int mainProcPid, [in] int subProcPid, [out] int errNo, [out] int ret);
     void UpdateLeakDetectorQuota([in] LeakDetectorQuotaParcelable[] quotaList, [out] int errNo, [out] int ret);
+    [oneway] void AsyncTraceDump([in] int client, [in] String outputPath, [in] IAsyncTraceDumpCallback cb);
 }

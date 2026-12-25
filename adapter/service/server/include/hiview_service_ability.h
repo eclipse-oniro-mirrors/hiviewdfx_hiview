@@ -54,6 +54,8 @@ public:
         const std::vector<int32_t>& filterPids, int32_t& errNo, int32_t& retData) override;
     ErrCode DumpSnapshotTrace(int32_t client, const std::string& outputPath,
         int32_t& errNo, std::vector<std::string>& files) override;
+    ErrCode AsyncTraceDump(int32_t client, const std::string& outputPath,
+        const sptr<IAsyncTraceDumpCallback>& cb) override;
     ErrCode RecordingTraceOn(const std::string& outputPath, int32_t& errNo, int32_t& ret) override;
     ErrCode RecordingTraceOff(int32_t& errNo, std::vector<std::string>& files) override;
     ErrCode CloseTrace(int32_t& errNo, int32_t& ret) override;
@@ -104,6 +106,7 @@ private:
 private:
     bool CheckIdentity(int32_t uid, std::string& packageName, std::string& sandboxTracePath,
         const sptr<IRequestTraceCallback> &callback);
+    bool GetDumpTraceCaller(int32_t client, std::string& caller, bool& isNeedFlowControl);
     void GetFileInfoUnderDir(const std::string& dirPath, std::vector<HiviewFileInfo>& fileInfos);
     ErrCode CopyOrMoveFile(
         const std::string& logType, const std::string& logName, const std::string& dest, bool isMove);
