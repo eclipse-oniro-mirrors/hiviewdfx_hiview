@@ -105,9 +105,9 @@ std::unique_ptr<SceneRecord> SceneManager::GetRecordByType(const SceneType& type
         case APP_RESPONSE:
             return std::make_unique<NonExperienceResponse>();
         case APP_LAUNCH_AVOID:
-            return new AppLaunchAvoidScene();
+            return std::make_unique<AppLaunchAvoidScene>();
         case TRANSITION_AVOID:
-            return new TransitionAvoidScene();
+            return std::make_unique<TransitionAvoidScene>();
         default:
             return std::make_unique<SceneRecord>();
     }
