@@ -103,6 +103,7 @@ const PublisherRegister RegisterLeakDetectors::g_staticPublisherRegister("LeakDe
 
 vector<string> FaultDetectorManager::foregroundApps_;
 ffrt::mutex FaultDetectorManager::foregroundMtx_;
+atomic<bool> FaultDetectorManager::screenOn_ { true };
 
 FaultDetectorManager::FaultDetectorManager()
     : taskInterval_(DfrUtil::GetInstance().IsMemTestEnable() ||
@@ -1159,11 +1160,19 @@ void FaultDetectorManager::OnForegroundChanged(const std::vector<std::string> &f
 
 bool FaultDetectorManager::CheckIfAppForeGround(const string &name)
 {
+    if (!screenOn_.load()) {
+        return false; // screen off: all apps are treated as background
+    }
     foregroundMtx_.lock();
     bool ret = find(foregroundApps_.begin(), foregroundApps_.end(), name) != foregroundApps_.end();
     foregroundMtx_.unlock();
 
     return ret;
+}
+
+void FaultDetectorManager::OnScreenStateChanged(bool screenOn)
+{
+    screenOn_.store(screenOn);
 }
 
 void FaultDetectorManager::GetKzPidForKill(const string &procMsg, pair<pid_t, int> &procForReport,

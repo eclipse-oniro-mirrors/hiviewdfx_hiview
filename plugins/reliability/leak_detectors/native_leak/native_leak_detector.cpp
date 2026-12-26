@@ -823,6 +823,8 @@ void NativeLeakDetector::HandleFaultInfo(shared_ptr<FaultInfoBase> &faultInfo, D
     FaultStateType stateType;
     if (JudgeNotReport(nlInfo)) {
         HIVIEW_LOGI("need to remove");
+        // Standby tag still applied on the no-report path for standby clean
+        nlInfo->SetProcessSourceInfo(processSourceInfo);
         nlInfo->SetState(PROC_REMOVAL_STATE);
         stateType = PROC_REMOVAL_STATE;
         DoFfrtTaskByState(nlInfo, stateType);

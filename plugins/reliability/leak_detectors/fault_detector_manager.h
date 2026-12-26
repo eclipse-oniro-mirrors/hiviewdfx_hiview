@@ -33,6 +33,7 @@
 #include "notify_leak_deal_fork_process.h"
 #include "thread_leak_detector.h"
 #include "fd_leak_detector.h"
+#include "atomic"
 #include "common_status_listener.h"
 #include "app_state_observer.h"
 
@@ -66,6 +67,7 @@ public:
 
     static void OnForegroundChanged(const std::vector<std::string> &foregrounds);
     static bool CheckIfAppForeGround(const std::string &name);
+    static void OnScreenStateChanged(bool screenOn);
 
 private:
     bool MatchAndNotifyEvent(struct inotify_event *event);
@@ -117,6 +119,7 @@ private:
     const int taskInterval_;
     static ffrt::mutex foregroundMtx_;
     static std::vector<std::string> foregroundApps_;
+    static std::atomic<bool> screenOn_;
     std::shared_ptr<CommonStatusListener> commonStatusListener_;
     sptr<AppStateObserver> appStateObserver_;
 };
