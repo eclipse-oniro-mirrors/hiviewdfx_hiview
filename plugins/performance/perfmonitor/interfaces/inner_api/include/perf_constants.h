@@ -34,6 +34,9 @@ inline constexpr int64_t ALL_RESPONSE_TIMEOUT = 10000000000LL;
 inline constexpr int64_t STARTAPP_FRAME_TIMEOUT = 1000000000;
 inline constexpr float SINGLE_FRAME_TIME = 16600000;
 inline constexpr int64_t MIN_GC_INTERVAL = 1000000000;
+inline constexpr int64_t APP_LAUNCH_AVOID_TIMEOUT = 3000000000; // 启动避让窗口 3s
+inline constexpr int64_t TRANSITION_AVOID_TIMEOUT = 2000000000; // 转场避让窗口 2s
+inline constexpr int64_t LAUNCH_INPUT_AVOID_FREE_TIME = STARTAPP_FRAME_TIMEOUT; // 1s内点击豁免
 inline constexpr int64_t INVALID_TIME_MS = 0;
 inline constexpr int DEFAULT_THRESHOLD_JANK = 15;
 inline constexpr int32_t JANK_SKIPPED_THRESHOLD = DEFAULT_THRESHOLD_JANK;
@@ -219,6 +222,9 @@ public:
 
     // input method hide
     inline static constexpr char HIDE_INPUT_METHOD_ANIMATION[] = "HIDE_INPUT_METHOD_ANIMATION";
+
+    // 用户点击避让信号：LAST_UP输入到达时用于通知丢帧避让场景执行点击避让
+    inline static constexpr char JANK_AVOID_USER_INPUT[] = "JANK_AVOID_USER_INPUT";
 
     // screen rotation
     inline static constexpr char SCREEN_ROTATION_ANI[] = "SCREEN_ROTATION_ANI";

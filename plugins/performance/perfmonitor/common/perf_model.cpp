@@ -20,6 +20,7 @@
 
 namespace OHOS {
 namespace HiviewDFX {
+DEFINE_LOG_LABEL(0xD002D66, "Hiview-PerfMonitor");
 constexpr int64_t SCENE_TIMEOUT = 10000000000;
 
 void AnimatorRecord::InitRecord(const std::string& sId, PerfActionType aType, PerfSourceType sType,
@@ -295,6 +296,83 @@ bool NonExperienceResponse::IsNonExperienceWhiteList(const std::string& sceneId)
 {
     // app list fling response is experience jank
     return (sceneId == PerfConstants::APP_LIST_FLING);
+}
+
+void AppLaunchAvoidScene::StartRecord(const SceneType& sType)
+{
+    type = sType;
+    status = true;
+    startTime = GetCurrentRealTimeNs();
+    HIVIEW_LOGI("APP_LAUNCH_AVOID window start");
+}
+
+void AppLaunchAvoidScene::StopRecord(const SceneType& sType)
+{
+    if (type != sType) {
+        return;
+    }
+    if (status && !(status = IsInAvoidStatus())) {
+        HIVIEW_LOGI("APP_LAUNCH_AVOID window end");
+    }
+}
+
+void AppLaunchAvoidScene::StopRecord(const SceneType& sType, const std::string& sId)
+{
+    if (type != sType || sId != PerfConstants::JANK_AVOID_USER_INPUT) {
+        return;
+    }
+    // 点击避让：1s内点击豁免(与原规格一致)，1s后点击停止过滤
+    if (GetCurrentRealTimeNs() - startTime > LAUNCH_INPUT_AVOID_FREE_TIME) {
+        if (status) {
+            HIVIEW_LOGI("APP_LAUNCH_AVOID window end by user input");
+        }
+        startTime = 0;
+        status = IsInAvoidStatus();
+    }
+}
+
+bool AppLaunchAvoidScene::IsInAvoidStatus()
+{
+    return GetCurrentRealTimeNs() - startTime < APP_LAUNCH_AVOID_TIMEOUT;
+}
+
+void TransitionAvoidScene::StartRecord(const SceneType& sType, const std::string& sId)
+{
+    if (sId != PerfConstants::ABILITY_OR_PAGE_SWITCH) {
+        return;
+    }
+    type = sType;
+    sceneId = sId;
+    startTime = GetCurrentRealTimeNs();
+    status = IsInAvoidStatus();
+    HIVIEW_LOGI("TRANSITION_AVOID window start");
+}
+
+void TransitionAvoidScene::StopRecord(const SceneType& sType)
+{
+    if (type != sType) {
+        return;
+    }
+    if (status && !(status = IsInAvoidStatus())) {
+        HIVIEW_LOGI("TRANSITION_AVOID window end");
+    }
+}
+
+void TransitionAvoidScene::StopRecord(const SceneType& sType, const std::string& sId)
+{
+    if (type != sType || sId != PerfConstants::JANK_AVOID_USER_INPUT) {
+        return;
+    }
+    if (status) {
+        HIVIEW_LOGI("TRANSITION_AVOID window end by user input");
+    }
+    startTime = 0;
+    status = IsInAvoidStatus();
+}
+
+bool TransitionAvoidScene::IsInAvoidStatus()
+{
+    return GetCurrentRealTimeNs() - startTime < TRANSITION_AVOID_TIMEOUT;
 }
 
 }
