@@ -193,7 +193,7 @@ static void HandleMemoryResourceType(std::stringstream& jsonStr, const AppEventH
     AddValueToJsonString("sys_avail_mem", event.avaliableMem, jsonStr);
     AddValueToJsonString("sys_free_mem", event.freeMem, jsonStr);
     AddValueToJsonString("sys_total_mem", event.totalMem, jsonStr);
-    AddValueToJsonString("vss", 0, jsonStr, true);
+    AddValueToJsonString("vss", event.vss, jsonStr, true);
     jsonStr << "," << std::endl;
 }
 

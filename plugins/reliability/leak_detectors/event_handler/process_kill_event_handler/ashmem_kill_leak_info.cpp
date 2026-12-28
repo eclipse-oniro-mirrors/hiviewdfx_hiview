@@ -73,6 +73,7 @@ void AshmemKillLeakInfo::AppEventReport()
     rolInfo.logPath = logPath;
     rolInfo.resourceType = "ashmem_memory";
     rolInfo.level = "kill";
+    DfrUtil::GetInstance().GetMeminfo(rolInfo.avaliableMem, rolInfo.freeMem, rolInfo.totalMem);
     bool ret = DfrUtil::GetInstance().PostAppEvent(rolInfo);
     if (!ret) {
         HIVIEW_LOGE("post resource limit event failed");

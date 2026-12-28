@@ -72,6 +72,7 @@ void GpuKillLeakInfo::AppEventReport()
     rolInfo.resourceType = "gpu_memory";
     rolInfo.gpu = static_cast<uint64_t>(gpuKB_);
     rolInfo.level = "kill";
+    DfrUtil::GetInstance().GetMeminfo(rolInfo.avaliableMem, rolInfo.freeMem, rolInfo.totalMem);
     bool ret = DfrUtil::GetInstance().PostAppEvent(rolInfo);
     if (!ret) {
         HIVIEW_LOGE("post resource limit event failed");

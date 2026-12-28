@@ -86,12 +86,15 @@ void KernelLeakAppReportState::PostEvent(shared_ptr<FaultInfoBase> &faultInfo)
     info.bundleName = processInfo.processName;
     info.bundleVersion = kernelInfo->GetVersionForReport();
     info.resourceType = reportTypeMap[leakType];
-    info.ion = leakType == "ion" ? processInfo.virtualSize : 0;
-    info.gpu = leakType == "gpu" ? processInfo.virtualSize : 0;
-    info.rss = leakType == "ashmem" ? processInfo.virtualSize : 0;
+    const uint64_t resourceSizeKB = processInfo.virtualSize / BYTE_PER_KB;
+
+    info.ion = leakType == "ion" ? resourceSizeKB : 0;
+    info.gpu = leakType == "gpu" ? resourceSizeKB : 0;
+    info.rss = leakType == "ashmem" ? resourceSizeKB : 0;
     info.level = (curState == PROC_APP_REPORT_KILL_STATE) ? "kill" : "warning";
     kernelInfo->GetLogPath(info.logPath);
     DfrUtil::GetInstance().GetStatm(info.pid, info.vss, info.rss);
+    info.rss = leakType == "ashmem" ? resourceSizeKB : info.rss;
     DfrUtil::GetInstance().GetMeminfo(info.avaliableMem, info.freeMem, info.totalMem);
     DfrUtil::GetInstance().PostAppEvent(info);
 }
