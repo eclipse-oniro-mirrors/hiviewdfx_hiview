@@ -179,21 +179,21 @@ HWTEST_F(EventFieldValidatorTest, EventFieldValidatorTest009, TestSize.Level1)
     // STACK path validation only triggers when FileExists returns true; use
     // paths that do not exist on any system so the check is always skipped
     auto badPath = BuildEvent("TB6S_STACK1", APP_PID, APP_UID,
-        "\"STACK\":\"/nonexist_test/proc_environ\"");
+        "\"PID\":3328,\"STACK\":\"/nonexist_test/proc_environ\"");
     ASSERT_TRUE(badPath != nullptr);
     EXPECT_TRUE(EventFieldValidator::ValidateEvent(badPath));
 
     auto traversal = BuildEvent("TB6S_STACK2", APP_PID, APP_UID,
-        "\"STACK\":\"/nonexist_test/freeze/../../../etc/passwd_stack\"");
+        "\"PID\":3328,\"STACK\":\"/nonexist_test/freeze/../../../etc/passwd_stack\"");
     ASSERT_TRUE(traversal != nullptr);
     EXPECT_TRUE(EventFieldValidator::ValidateEvent(traversal));
 
     auto badSuffix = BuildEvent("TB6S_STACK3", APP_PID, APP_UID,
-        "\"STACK\":\"/nonexist_test/freeze/TB6S_bad\"");
+        "\"PID\":3328,\"STACK\":\"/nonexist_test/freeze/TB6S_bad\"");
     ASSERT_TRUE(badSuffix != nullptr);
     EXPECT_TRUE(EventFieldValidator::ValidateEvent(badSuffix));
 
-    std::string nullPayload = "\"STACK\":\"abc";
+    std::string nullPayload = "\"PID\":3328,\"STACK\":\"abc";
     nullPayload.push_back('\0');
     nullPayload += "def\"";
     auto nullByte = BuildEvent("TB6S_STACK4", APP_PID, APP_UID, nullPayload);
@@ -201,11 +201,12 @@ HWTEST_F(EventFieldValidatorTest, EventFieldValidatorTest009, TestSize.Level1)
     EXPECT_TRUE(EventFieldValidator::ValidateEvent(nullByte));
 
     auto validStack = BuildEvent("TB6S_STACK5", APP_PID, APP_UID,
-        "\"STACK\":\"/nonexist_test/freeze/TB6S_stack\"");
+        "\"PID\":3328,\"STACK\":\"/nonexist_test/freeze/TB6S_stack\"");
     ASSERT_TRUE(validStack != nullptr);
     EXPECT_TRUE(EventFieldValidator::ValidateEvent(validStack));
 
-    auto plainStack = BuildEvent("TB6S_STACK6", APP_PID, APP_UID, "\"STACK\":\"#00 pc 0001\"");
+    auto plainStack = BuildEvent("TB6S_STACK6", APP_PID, APP_UID,
+        "\"PID\":3328,\"STACK\":\"#00 pc 0001\"");
     ASSERT_TRUE(plainStack != nullptr);
     EXPECT_TRUE(EventFieldValidator::ValidateEvent(plainStack));
 
@@ -248,7 +249,7 @@ HWTEST_F(EventFieldValidatorTest, EventFieldValidatorTest010, TestSize.Level1)
     // untrusted sender with only HICOLLIE_BINDER_INFO (no BINDER_INFO) passes,
     // but HICOLLIE_BINDER_INFO is stripped
     auto hicollieOnly = BuildEvent("TB6S_BI4b", APP_PID, APP_UID,
-        "\"HICOLLIE_BINDER_INFO\":\"PROCESS_NAME:x\"");
+        "\"PID\":3328,\"HICOLLIE_BINDER_INFO\":\"PROCESS_NAME:x\"");
     ASSERT_TRUE(hicollieOnly != nullptr);
     EXPECT_TRUE(EventFieldValidator::ValidateEvent(hicollieOnly));
     EXPECT_TRUE(hicollieOnly->GetEventValue("HICOLLIE_BINDER_INFO").empty());
@@ -318,7 +319,8 @@ HWTEST_F(EventFieldValidatorTest, EventFieldValidatorTest014, TestSize.Level1)
     ASSERT_TRUE(traversal != nullptr);
     EXPECT_FALSE(EventFieldValidator::ValidateEvent(traversal));
 
-    auto valid = BuildEvent("TB6S_MOD3", APP_PID, APP_UID, "\"MODULE_NAME\":\"com.example.module\"");
+    auto valid = BuildEvent("TB6S_MOD3", APP_PID, APP_UID,
+        "\"PID\":3328,\"MODULE_NAME\":\"com.example.module\"");
     ASSERT_TRUE(valid != nullptr);
     EXPECT_TRUE(EventFieldValidator::ValidateEvent(valid));
 }
@@ -338,7 +340,8 @@ HWTEST_F(EventFieldValidatorTest, EventFieldValidatorTest015, TestSize.Level1)
     ASSERT_TRUE(semicolon != nullptr);
     EXPECT_FALSE(EventFieldValidator::ValidateEvent(semicolon));
 
-    auto valid = BuildEvent("TB6S_PN3", APP_PID, APP_UID, "\"PNAMEID\":\"com.example.app\"");
+    auto valid = BuildEvent("TB6S_PN3", APP_PID, APP_UID,
+        "\"PID\":3328,\"PNAMEID\":\"com.example.app\"");
     ASSERT_TRUE(valid != nullptr);
     EXPECT_TRUE(EventFieldValidator::ValidateEvent(valid));
 }
@@ -358,11 +361,12 @@ HWTEST_F(EventFieldValidatorTest, EventFieldValidatorTest016, TestSize.Level1)
     ASSERT_TRUE(traversal != nullptr);
     EXPECT_FALSE(EventFieldValidator::ValidateEvent(traversal));
 
-    auto empty = BuildEvent("TB6S_ARUID3", APP_PID, APP_UID, "\"APP_RUNNING_UNIQUE_ID\":\"\"");
+    auto empty = BuildEvent("TB6S_ARUID3", APP_PID, APP_UID, "\"PID\":3328,\"APP_RUNNING_UNIQUE_ID\":\"\"");
     ASSERT_TRUE(empty != nullptr);
     EXPECT_TRUE(EventFieldValidator::ValidateEvent(empty));
 
-    auto valid = BuildEvent("TB6S_ARUID4", APP_PID, APP_UID, "\"APP_RUNNING_UNIQUE_ID\":\"1234567890\"");
+    auto valid = BuildEvent("TB6S_ARUID4", APP_PID, APP_UID,
+        "\"PID\":3328,\"APP_RUNNING_UNIQUE_ID\":\"1234567890\"");
     ASSERT_TRUE(valid != nullptr);
     EXPECT_TRUE(EventFieldValidator::ValidateEvent(valid));
 }
@@ -475,11 +479,11 @@ HWTEST_F(EventFieldValidatorTest, EventFieldValidatorTest021, TestSize.Level1)
     EXPECT_FALSE(EventFieldValidator::ValidateEvent(absolutePath));
 
     auto normalStack = BuildEvent("TB6S_MS2", APP_PID, APP_UID,
-        "\"MAIN_STACK\":\"#00 pc 0001234 /system/lib/libfoo.so\"");
+        "\"PID\":3328,\"MAIN_STACK\":\"#00 pc 0001234 /system/lib/libfoo.so\"");
     ASSERT_TRUE(normalStack != nullptr);
     EXPECT_TRUE(EventFieldValidator::ValidateEvent(normalStack));
 
-    auto emptyMs = BuildEvent("TB6S_MS3", APP_PID, APP_UID, "\"MAIN_STACK\":\"\"");
+    auto emptyMs = BuildEvent("TB6S_MS3", APP_PID, APP_UID, "\"PID\":3328,\"MAIN_STACK\":\"\"");
     ASSERT_TRUE(emptyMs != nullptr);
     EXPECT_TRUE(EventFieldValidator::ValidateEvent(emptyMs));
 
@@ -731,7 +735,7 @@ HWTEST_F(EventFieldValidatorTest, CheckThreadBlockEvents_007, TestSize.Level3)
 
 /**
  * @tc.name: CheckThreadBlockEvents_008
- * @tc.desc: FREEZE_HALF_HIVIEW_LOG is not a thread block event, passes CheckThreadBlockEvents
+ * @tc.desc: non-thread-block event without PID passes (PID only required for thread block events)
  */
 HWTEST_F(EventFieldValidatorTest, CheckThreadBlockEvents_008, TestSize.Level3)
 {
