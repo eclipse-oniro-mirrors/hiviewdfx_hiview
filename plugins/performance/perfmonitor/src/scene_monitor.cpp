@@ -59,7 +59,7 @@ void SceneManager::OnSceneStop(const SceneType& type)
     std::lock_guard<std::mutex> Lock(mMutex);
     if (sceneBoard.find(type) != sceneBoard.end()) {
         sceneBoard[type]->StopRecord(type);
-    } else {
+    } else if (type != SceneType::APP_LAUNCH_AVOID && type != SceneType::TRANSITION_AVOID) {
         HIVIEW_LOGD("SceneManager::OnSceneStop scene has not started, scene type: %{public}d", static_cast<int>(type));
     }
     return;
@@ -104,6 +104,10 @@ std::unique_ptr<SceneRecord> SceneManager::GetRecordByType(const SceneType& type
             return std::make_unique<NonExperiencePageLoading>();
         case APP_RESPONSE:
             return std::make_unique<NonExperienceResponse>();
+        case APP_LAUNCH_AVOID:
+            return std::make_unique<AppLaunchAvoidScene>();
+        case TRANSITION_AVOID:
+            return std::make_unique<TransitionAvoidScene>();
         default:
             return std::make_unique<SceneRecord>();
     }
@@ -290,6 +294,10 @@ void SceneMonitor::OnAnimatorStart(const std::string& sceneId, PerfActionType ty
 
 void SceneMonitor::OnAnimatorStop(const std::string& sceneId, bool isRsRender)
 {
+    // 丢帧避让：转场动效结束开窗(输入法隐藏避让在hiview侧集中处理)
+    if (sceneId == PerfConstants::ABILITY_OR_PAGE_SWITCH) {
+        SceneMonitor::GetInstance().OnSceneChanged(SceneType::TRANSITION_AVOID, true, sceneId);
+    }
     SceneMonitor::GetInstance().OnSceneChanged(SceneType::NON_EXPERIENCE_ANIMATOR, false, sceneId);
     SceneMonitor::GetInstance().OnSceneChanged(SceneType::PAGE_LOADING, true, sceneId);
     if (IsScrollJank(sceneId)) {
@@ -309,6 +317,8 @@ void SceneMonitor::SingleFrameSceneStop(const std::string& sceneId)
     OnSceneChanged(SceneType::APP_RESPONSE, false);
     OnSceneChanged(SceneType::PAGE_LOADING, false);
     OnSceneChanged(SceneType::ACCESSIBLE_FEATURE, false);
+    OnSceneChanged(SceneType::APP_LAUNCH_AVOID, false);
+    OnSceneChanged(SceneType::TRANSITION_AVOID, false);
 }
 
 void SceneMonitor::NotifyAppJankStatsBegin()
@@ -417,6 +427,7 @@ void SceneMonitor::SetAppForeground(bool isShow)
 void SceneMonitor::SetAppStartStatus()
 {
     OnSceneChanged(SceneType::APP_START, true);
+    OnSceneChanged(SceneType::APP_LAUNCH_AVOID, true);
 }
 
 void SceneMonitor::SetStats(bool status)
@@ -629,6 +640,9 @@ bool SceneMonitor::IsSetAppGCStatus(int64_t value)
 void SceneMonitor::OnLastUpInputEvent()
 {
     OnSceneChanged(SceneType::APP_RESPONSE, true, GetCurrentSceneId());
+    // 丢帧避让：用户点击(LAST_UP)触发点击避让(启动窗口1s内豁免、转场窗口即停)
+    OnSceneChanged(SceneType::APP_LAUNCH_AVOID, false, PerfConstants::JANK_AVOID_USER_INPUT);
+    OnSceneChanged(SceneType::TRANSITION_AVOID, false, PerfConstants::JANK_AVOID_USER_INPUT);
     LoadCompleteMonitor::GetInstance().StopCollect();
 }
 

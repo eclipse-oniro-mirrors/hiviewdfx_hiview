@@ -208,7 +208,10 @@ enum SceneType {
     PAGE_LOADING,
     POWER_OFF,
     ACCESSIBLE_FEATURE,
-    VIDEO_PLAYING
+    VIDEO_PLAYING,
+    // 丢帧避让过滤场景：各占一个FILTER_TYPE位(bit10~bit11)，不与原有位重复
+    APP_LAUNCH_AVOID = 11, // bit10 = 1024
+    TRANSITION_AVOID // bit11 = 2048
 };
 
 class SceneRecord {
@@ -259,6 +262,24 @@ class NonExperienceResponse : public SceneRecord {
 public:
     void StartRecord(const SceneType& sType, const std::string& sId) override;
     bool IsNonExperienceWhiteList(const std::string& sceneId);
+};
+
+// 启动首帧避让：APP_START打点后3s内过滤丢帧，1s内点击豁免，1s后点击停止
+class AppLaunchAvoidScene : public SceneRecord {
+public:
+    void StartRecord(const SceneType& sType) override;
+    void StopRecord(const SceneType& sType) override;
+    void StopRecord(const SceneType& sType, const std::string& sId) override;
+    bool IsInAvoidStatus();
+};
+ 
+// 转场动效(ABILITY_OR_PAGE_SWITCH)结束后的2s内过滤丢帧；窗口内用户点击(LAST_UP)即停止过滤
+class TransitionAvoidScene : public SceneRecord {
+public:
+    void StartRecord(const SceneType& sType, const std::string& sId) override;
+    void StopRecord(const SceneType& sType) override;
+    void StopRecord(const SceneType& sType, const std::string& sId) override;
+    bool IsInAvoidStatus();
 };
 
 class IFrameCallback : public IRemoteBroker {
