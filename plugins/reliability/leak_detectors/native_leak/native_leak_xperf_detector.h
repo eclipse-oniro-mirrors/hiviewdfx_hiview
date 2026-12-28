@@ -30,7 +30,7 @@ class NativeLeakXperfDetector : public Singleton<NativeLeakXperfDetector> {
     DECLARE_SINGLETON(NativeLeakXperfDetector);
 
 public:
-    void DetectXperfMemoryPeak(std::shared_ptr<Event> event);
+    void DetectXperfMemoryPeak(const std::string &memInfoStr);
     void JudgeXperfProcessOverThreshold(
         const std::vector<ProcessMemory> &processMemoryList, const std::string &faultEventId);
     void SendPidsToXperf(const std::vector<int32_t> &sendPids);
