@@ -820,11 +820,11 @@ void NativeLeakDetector::HandleFaultInfo(shared_ptr<FaultInfoBase> &faultInfo, D
         return;
     }
     auto nlInfo = static_pointer_cast<NativeLeakInfo>(faultInfo);
+    nlInfo->SetProcessSourceInfo(processSourceInfo);
     FaultStateType stateType;
     if (JudgeNotReport(nlInfo)) {
         HIVIEW_LOGI("need to remove");
         // Standby tag still applied on the no-report path for standby clean
-        nlInfo->SetProcessSourceInfo(processSourceInfo);
         nlInfo->SetState(PROC_REMOVAL_STATE);
         stateType = PROC_REMOVAL_STATE;
         DoFfrtTaskByState(nlInfo, stateType);
@@ -834,7 +834,6 @@ void NativeLeakDetector::HandleFaultInfo(shared_ptr<FaultInfoBase> &faultInfo, D
     if (IsLeakingPidsContain(pid)) {
         HIVIEW_LOGI("pid: %{public}d is in leakList", pid);
         nlInfo->SetIsDumping();
-        nlInfo->SetProcessSourceInfo(processSourceInfo);
         stateType = PROC_DUMP_STATE;
         DoFfrtTaskByState(nlInfo, stateType);
         return;
@@ -844,7 +843,6 @@ void NativeLeakDetector::HandleFaultInfo(shared_ptr<FaultInfoBase> &faultInfo, D
         nlInfo->SetAllDumpLogType(kernelDumpLogType);
         nlInfo->SetLeakGrade(leakGrade);
         nlInfo->SetIsDumping();
-        nlInfo->SetProcessSourceInfo(processSourceInfo);
         stateType = PROC_DUMP_STATE;
         AddToLeakingList(faultInfo);
         DoFfrtTaskByState(nlInfo, stateType);
