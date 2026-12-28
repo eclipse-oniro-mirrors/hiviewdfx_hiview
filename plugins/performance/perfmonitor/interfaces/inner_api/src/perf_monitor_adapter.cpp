@@ -251,3 +251,8 @@ void PerfMonitorAdapter::WebContentPaintComplete(int64_t navigationId, int64_t l
 
 }
 }
+
+extern "C" __attribute__((visibility("default"))) void DFX_SetScrollJankThreshold(int32_t threshold)
+{
+    OHOS::HiviewDFX::PerfMonitorAdapter::GetInstance().SetScrollJankThreshold(threshold);
+}
