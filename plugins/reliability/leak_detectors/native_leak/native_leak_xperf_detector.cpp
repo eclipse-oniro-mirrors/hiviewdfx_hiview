@@ -38,7 +38,7 @@ constexpr int XPERF_SERVICE_REPORT_INTERVAL = 4 * SEC_PER_HOUR; // 4 hours
 
 using namespace std;
 
-void NativeLeakXperfDetector::DetectXperfMemoryPeak(shared_ptr<Event> event)
+void NativeLeakXperfDetector::DetectXperfMemoryPeak(const string &memInfoStr)
 {
     if (!DfrUtil::GetInstance().ShouldDetectAfterInterval(lastReviceXperfTime_, XPERF_EVENT_DETECT_INTERVAL)) {
         HIVIEW_LOGW("has recive xperf event repeated! lastReviceXperfTime: %{public}s",
@@ -46,17 +46,16 @@ void NativeLeakXperfDetector::DetectXperfMemoryPeak(shared_ptr<Event> event)
         return;
     }
     HIVIEW_LOGI("PROCESS_MEMORY_REPORT event received.");
-    auto sysEvent = Event::DownCastTo<SysEvent>(event);
-    string memInfoStr = sysEvent->GetEventValue("PROCESS_MEMORY_INFO");
     if (memInfoStr.empty()) {
         HIVIEW_LOGE("PROCESS_MEMORY_INFO is empty");
         return;
     }
+    string memInfo = memInfoStr;
     // jsonstr content contains '\', convert to json failed
-    memInfoStr.erase(remove(memInfoStr.begin(), memInfoStr.end(), '\\'), memInfoStr.end());
+    memInfo.erase(remove(memInfo.begin(), memInfo.end(), '\\'), memInfo.end());
     vector<ProcessMemory> processMemoryList;
     string faultEventId;
-    if (!NativeLeakConfig::GetInstance().ParseStrToProcessMemInfo(memInfoStr, processMemoryList, faultEventId)) {
+    if (!NativeLeakConfig::GetInstance().ParseStrToProcessMemInfo(memInfo, processMemoryList, faultEventId)) {
         HIVIEW_LOGE("memInfoStr parse failed!");
         return;
     }

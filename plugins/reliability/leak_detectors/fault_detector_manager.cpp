@@ -25,6 +25,7 @@
 #include <iostream>
 #include <sstream>
 #include <memory>
+#include <utility>
 #include <unordered_set>
 #include <algorithm>
 #include "app_event_publisher.h"
@@ -215,8 +216,13 @@ void FaultDetectorManager::HandelXperfEvent(shared_ptr<Event> &event)
     if (!DfrUtil::GetInstance().IsBetaOrDevelopMode()) {
         return;
     }
-    ffrt::submit([=] {
-        NativeLeakXperfDetector::GetInstance().DetectXperfMemoryPeak(event);
+    auto sysEvent = Event::DownCastTo<SysEvent>(event);
+    if (sysEvent == nullptr) {
+        return;
+    }
+    std::string memInfoStr = sysEvent->GetEventValue("PROCESS_MEMORY_INFO");
+    ffrt::submit([memInfoStr = std::move(memInfoStr)] {
+        NativeLeakXperfDetector::GetInstance().DetectXperfMemoryPeak(memInfoStr);
         }, {}, {}, {ffrt::task_attr().name("ffrt_dfr_HandelXperfEvent")});
 }
 
