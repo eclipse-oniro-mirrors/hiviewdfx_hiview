@@ -17,6 +17,7 @@
 
 #include <string>
 #include <vector>
+#include <optional>
 #include "xperf_event.h"
 
 namespace OHOS {
@@ -27,6 +28,7 @@ public:
     explicit XperfEventBuilder();
     ~XperfEventBuilder();
 
+    XperfEventBuilder& EventDomain(const std::string& domain);
     XperfEventBuilder& EventName(const std::string& eventName);
     XperfEventBuilder& EventType(const HiSysEventEventType& eventType);
     XperfEventBuilder& Param(const char* name, bool value);
@@ -40,19 +42,19 @@ public:
     XperfEventBuilder& Param(const char* name, uint64_t value);
     XperfEventBuilder& Param(const char* name, float value);
     XperfEventBuilder& Param(const char* name, double value);
-    XperfEventBuilder& Param(const char* name, const std::string value);
+    XperfEventBuilder& Param(const char* name, const std::string& value);
     XperfEventBuilder& Param(const char* name, char* value);
     XperfEventBuilder& Param(const char* name, const std::vector<uint16_t>& value);
-    OHOS::HiviewDFX::XperfEvent Build();
+    std::optional<OHOS::HiviewDFX::XperfEvent> Build();
 
 private:
+    std::string domainName;
     std::string evtName;
     HiSysEventEventType evtType{HISYSEVENT_BEHAVIOR};
     std::vector<HiSysEventParam> paramList;
 
     bool Check();
     void SetParamName(HiSysEventParam& param, const char* name);
-    void Release();
 };
 }
 }

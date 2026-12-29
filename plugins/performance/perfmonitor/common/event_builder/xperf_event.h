@@ -17,40 +17,28 @@
 #define XPERF_EVENT_H
 
 #include <string>
+#include <vector>
 #include "hisysevent_c.h"
 
 namespace OHOS {
 namespace HiviewDFX {
 struct XperfEvent {
-    std::string evtName;
-    HiSysEventEventType evtType{HISYSEVENT_BEHAVIOR};
-    HiSysEventParam* params{nullptr};
-    int paramSize{0};
+    std::string domainName;
+    std::string eventName;
+    HiSysEventEventType eventType{HISYSEVENT_BEHAVIOR};
+    std::vector<HiSysEventParam> eventParams;
 
     XperfEvent()
     {
     }
 
-    XperfEvent(const std::string& name, const HiSysEventEventType& type, const int& size)
+    XperfEvent(const std::string& domain, const std::string& event, const HiSysEventEventType& type,
+        const std::vector<HiSysEventParam>& params)
     {
-        evtName = name;
-        evtType = type;
-        paramSize = size;
-        params = new HiSysEventParam[paramSize];
-    }
-
-    ~XperfEvent()
-    {
-        for (int i = 0; i < paramSize; i++) {
-            if ((params[i].t == HISYSEVENT_STRING) && (params[i].v.s != nullptr)) {
-                delete[] params[i].v.s;
-                params[i].v.s = nullptr;
-            }
-        }
-        if (params != nullptr) {
-            delete[] params;
-            params = nullptr;
-        }
+        domainName = domain;
+        eventName = event;
+        eventType = type;
+        eventParams = params;
     }
 };
 } // HiviewDFX

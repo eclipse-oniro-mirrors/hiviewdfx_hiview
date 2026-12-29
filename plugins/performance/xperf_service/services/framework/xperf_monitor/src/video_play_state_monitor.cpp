@@ -29,7 +29,7 @@ namespace HiviewDFX {
 static constexpr uint32_t MAX_FRAME_NUM = 4;
 static constexpr int64_t MANUAL_THRESHOLD = 650;
 /*音频stop与音频打断间隔时间阈值，该阈值不能大于故障阈值，否则RS已判定卡顿，再通知停止已无效*/
-static constexpr int64_t STOP_INTERRUPT_THRESHOLD = 200;
+static constexpr int64_t STOP_INTERRUPT_THRESHOLD = 1000;
 static constexpr int64_t B2S_AUDIO_STOP_THRESHOLD = 500; // 蓝牙切扬声器-音频stop时延阈值
 static constexpr int64_t AUDIO_START_RESPONSE_THRESHOLD = 400;
 static constexpr int STOP_DELAY_MS = 150;
@@ -149,17 +149,10 @@ void VideoPlayStateMonitor::OnAudioStop(OhosXperfEvent* event)
 
     audioStopEvt = *audioEvent; //保存音频结束。音频焦点变化事件可能晚于音频stop，故保存stop事件 以便在音频焦点变化事件到来时做判断
     if (IsUserStop()) { // 用户触发的停止
-        LOGD("OnAudioStop user-triggered stop");
-        NotifyStopDetection(lock); //通知停止检测
-        return;
-    }
-    if (IsBluetoothToSpeaker()) { // 蓝牙切扬声器触发的停止
-        LOGD("OnAudioStop B2S-triggered stop");
         NotifyStopDetection(lock); //通知停止检测
         return;
     }
     if (IsInterruptedByAnother()) { // 音频抢占（如闹钟、来电...）触发的停止
-        LOGD("OnAudioStop audio_interrupt-triggered stop");
         NotifyStopDetection(lock); //通知停止检测
         return;
     }
@@ -257,13 +250,10 @@ bool VideoPlayStateMonitor::IsUserStart(const AudioStateEvent& audioStart)
  */
 void VideoPlayStateMonitor::OnAudioOutputDeviceChange(ChangeType type)
 {
-    std::lock_guard<std::mutex> Lock(mMutex);
-    if (type == B2S) {
-        b2sTime = TimeUtil::GetCurrTimeMs();
-        XPERF_TRACE_SCOPED("OnAudioOutputDeviceChange B2S time:%lld", static_cast<long long>(b2sTime));
-    } else if (type == S2B) {
-        s2bTime = TimeUtil::GetCurrTimeMs();
-        XPERF_TRACE_SCOPED("OnAudioOutputDeviceChange S2B time:%lld", static_cast<long long>(s2bTime));
+    std::unique_lock<std::mutex> lock(mMutex);
+    if (type == B2S || type == NL2S) { // 蓝牙切扬声器或星闪切扬声器
+        XPERF_TRACE_SCOPED("OnAudioOutputDeviceChange type:%d time:%lld", type, static_cast<long long>(b2sTime));
+        NotifyStopDetection(lock); //通知停止检测
     }
 }
 
@@ -277,28 +267,17 @@ void VideoPlayStateMonitor::OnAudioFocusInfoChange(const std::string& bundleName
     audioFocusInfo.pid = pid;
     audioFocusInfo.time = TimeUtil::GetCurrTimeMs();
     /*实测音频焦点变化事件可能晚于音频stop事件到来（两者离的很近），故需补充判断是否需要通知停止检测*/
-    if (audioFocusInfo.bundleName == audioStopEvt.bundleName) { // 非其他应用音频获焦
-        return;
-    }
-    if ((audioFocusInfo.time >= audioStopEvt.happenTime) &&
-        (audioFocusInfo.time - audioStopEvt.happenTime < STOP_INTERRUPT_THRESHOLD)) { // 音频焦点变化事件晚于音频stop事件
-        LOGD("OnAudioFocusInfoChange audio_interrupt-triggered stop");
+    if (IsInterruptedByAnother()) {
         NotifyStopDetection(lock); //通知停止检测
     }
 }
 
-bool VideoPlayStateMonitor::IsBluetoothToSpeaker()
-{
-    return (audioStopEvt.happenTime > b2sTime) && (audioStopEvt.happenTime-b2sTime < B2S_AUDIO_STOP_THRESHOLD);
-}
-
 bool VideoPlayStateMonitor::IsInterruptedByAnother()
 {
-    if (audioFocusInfo.bundleName == audioStopEvt.bundleName) { // 非其他应用音频获焦
+    if (audioFocusInfo.pid == audioStopEvt.pid) { // 非其他应用音频获焦
         return false;
     }
-    if ((audioStopEvt.happenTime >= audioFocusInfo.time) &&
-        (audioStopEvt.happenTime - audioFocusInfo.time < STOP_INTERRUPT_THRESHOLD)) {
+    if (std::abs(audioStopEvt.happenTime - audioFocusInfo.time) < STOP_INTERRUPT_THRESHOLD) {
         return true;
     }
     return false;

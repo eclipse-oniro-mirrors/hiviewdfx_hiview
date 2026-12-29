@@ -51,7 +51,7 @@ int32_t XperfRegisterManager::RegisterEventListener(const std::string& caller, c
             evtCallbackMap[code] = vtr;
             continue;
         }
-        if (cbs->second.size() > MAX_CALLBACKS_PER_CODE) {
+        if (cbs->second.size() >= MAX_CALLBACKS_PER_CODE) {
             return XPERF_SERVICE_ERR; // failed
         }
         bool exist = false;
