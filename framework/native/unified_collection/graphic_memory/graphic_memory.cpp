@@ -72,18 +72,6 @@ int32_t RsGetGLByPid(int32_t pid)
     return memGraphic->GetGpuMemorySize() / BYTE_PER_KB;
 }
 
-int32_t GetSumAppGLFromRenderService(int32_t renderPid)
-{
-    auto memGraphicVec = Rosen::RSInterfaces::GetInstance().GetMemoryGraphicsByRenderPid(renderPid);
-    int64_t sumPidsMemGL = 0;
-
-    for (const auto &memGraphic : memGraphicVec) {
-        sumPidsMemGL += static_cast<int64_t>(memGraphic.GetGpuMemorySize());
-    }
-    HILOG_DEBUG(LOG_CORE, "sumPidsMemGL=%{public}" PRId64, sumPidsMemGL);
-    return static_cast<int32_t>(sumPidsMemGL / BYTE_PER_KB);
-}
-
 std::string GetCommByPid(int32_t pid)
 {
     const std::string filePath = "/proc/" + std::to_string(pid) + "/comm";
@@ -100,12 +88,7 @@ int32_t GetGLByPid(int32_t pid)
     std::string comm = GetCommByPid(pid);
     bool isRsProcess = comm.compare(0, RS_PROCESS_PREFIX.size(), RS_PROCESS_PREFIX) == 0;
     if (comm == "render_service" || isRsProcess) {
-        int32_t memoryTrackerGL = MemoryTrackerGetGLByPid(pid);
-        int32_t sumAppGL = GetSumAppGLFromRenderService(pid);
-        if (memoryTrackerGL - sumAppGL < 0) {
-            HILOG_ERROR(LOG_CORE, "pid=%{public}d,gl=%{public}d-%{public}d", pid, memoryTrackerGL, sumAppGL);
-        }
-        return memoryTrackerGL - sumAppGL;
+        return static_cast<int32_t>(Rosen::RSInterfaces::GetInstance().GetRenderServiceGLMemory(pid));
     }
     return MemoryTrackerGetGLByPid(pid) + RsGetGLByPid(pid);
 }
