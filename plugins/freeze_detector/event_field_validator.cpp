@@ -311,8 +311,14 @@ bool EventFieldValidator::CheckIdentityFields(const std::shared_ptr<SysEvent>& e
 
 bool EventFieldValidator::CheckAppFreezeIdentity(int32_t uid, const std::string& packageName)
 {
+    if (packageName.empty()) {
+        return true;
+    }
     std::string bundleName = BundleUtil::GetApplicationNameById(uid);
-    if (!bundleName.empty() && !packageName.empty() && bundleName != packageName) {
+    if (bundleName.empty()) {
+        return true;
+    }
+    if (bundleName != packageName) {
         HIVIEW_LOGW("appfreeze identity mismatch, bundleName:%{public}s, uid:%{public}d, "
             "packageName:%{public}s", bundleName.c_str(), uid, packageName.c_str());
         return false;
@@ -333,9 +339,6 @@ bool EventFieldValidator::CheckThreadBlockEvents(const std::shared_ptr<SysEvent>
     if (bodyPid <= 0) {
         HIVIEW_LOGW("event:%{public}s from non-foundation sender: PID field must be present",
             event->eventName_.c_str());
-        return false;
-    }
-    if (!CheckAppFreezeIdentity(event->GetUid(), event->GetEventValue("PACKAGE_NAME"))) {
         return false;
     }
     return true;
@@ -440,6 +443,7 @@ bool EventFieldValidator::StripUntrustedBinderInfo(const std::shared_ptr<SysEven
 bool EventFieldValidator::ValidateUntrustedEvent(const std::shared_ptr<SysEvent>& event)
 {
     if (!CheckIdentityFields(event) || !CheckThreadBlockEvents(event) ||
+        !CheckAppFreezeIdentity(event->GetUid(), event->GetEventValue("PACKAGE_NAME")) ||
         !CheckNumericFields(event) || !CheckNameFields(event) ||
         !CheckPathFields(event) || !CheckContentFields(event)) {
         return false;
