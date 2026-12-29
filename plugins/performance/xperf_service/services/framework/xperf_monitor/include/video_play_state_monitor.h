@@ -37,7 +37,8 @@ enum PlayState {
 
 enum ChangeType {
     B2S, // bluetooth to speaker
-    S2B  // speaker to bluetooth
+    S2B, // speaker to bluetooth
+    NL2S, // nearlink to speaker
 };
 
 struct AudioFocusInfo {
@@ -88,7 +89,6 @@ private:
 
     bool IsUserStop();
     bool IsUserStart(const AudioStateEvent& audioStart);
-    bool IsBluetoothToSpeaker();
     bool IsInterruptedByAnother();
 
     void BroadcastVideoStart(const std::string& msg);

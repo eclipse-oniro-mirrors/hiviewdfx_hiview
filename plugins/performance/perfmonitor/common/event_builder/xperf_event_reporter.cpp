@@ -28,14 +28,18 @@ XperfEventReporter::~XperfEventReporter()
 {
 }
 
-void XperfEventReporter::Report(const char* domain, const OHOS::HiviewDFX::XperfEvent& event)
+void XperfEventReporter::Report(const OHOS::HiviewDFX::XperfEvent& event)
 {
-    if (event.evtName.empty() || (event.paramSize == 0) || (event.params == nullptr)) {
+    if (event.domainName.empty() || event.eventName.empty() || event.eventParams.size() == 0) {
         HIVIEW_LOGE("[XperfEventReporter::Report] invalid XperfEvent data, will not report");
         return;
     }
-    OH_HiSysEvent_Write(domain, event.evtName.c_str(), event.evtType, event.params, event.paramSize);
-}
 
+    const int paramSize = static_cast<int>(event.eventParams.size());
+    HiSysEventParam evtParams[paramSize];
+    std::copy(event.eventParams.begin(), event.eventParams.end(), evtParams);
+
+    OH_HiSysEvent_Write(event.domainName.c_str(), event.eventName.c_str(), event.eventType, evtParams, paramSize);
+}
 }
 }

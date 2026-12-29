@@ -29,7 +29,7 @@ public:
     explicit XperfEventReporter();
     ~XperfEventReporter();
 
-    void Report(const char* domain, const OHOS::HiviewDFX::XperfEvent& event);
+    void Report(const OHOS::HiviewDFX::XperfEvent& event);
 };
 }
 }

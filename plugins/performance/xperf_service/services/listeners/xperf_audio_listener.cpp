@@ -27,9 +27,13 @@ void XperfAudioListener::OnPreferredOutputDeviceUpdated(
     }
     switch (deviceDescriptor[0]->deviceType_) {
         case AudioStandard::DEVICE_TYPE_SPEAKER:
-            if (deviceDescriptor[0]->networkId_ == "LocalDevice" &&
-                outputDeviceType_ == AudioStandard::DeviceType::DEVICE_TYPE_BLUETOOTH_A2DP) {
+            if (deviceDescriptor[0]->networkId_ != "LocalDevice") {
+                break;
+            }
+            if (outputDeviceType_ == AudioStandard::DeviceType::DEVICE_TYPE_BLUETOOTH_A2DP) {
                 VideoPlayStateMonitor::GetInstance().OnAudioOutputDeviceChange(B2S);
+            } else if (outputDeviceType_ == AudioStandard::DeviceType::DEVICE_TYPE_NEARLINK) {
+                VideoPlayStateMonitor::GetInstance().OnAudioOutputDeviceChange(NL2S);
             }
             break;
         case AudioStandard::DeviceType::DEVICE_TYPE_BLUETOOTH_A2DP:

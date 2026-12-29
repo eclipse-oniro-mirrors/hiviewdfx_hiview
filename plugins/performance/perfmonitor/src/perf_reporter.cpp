@@ -316,8 +316,7 @@ void EventReporter::ReportJankFrameApp(JankInfo& info)
     const auto& pageName = info.baseInfo.pageName;
     const auto& skippedFrameTime = info.skippedFrameTime;
     XperfEventBuilder builder;
-    XperfEvent event = builder.EventName(eventName)
-        .EventType(HISYSEVENT_FAULT)
+    auto event = builder.EventDomain("ACE").EventName(eventName).EventType(HISYSEVENT_FAULT)
         .Param(EVENT_KEY_PROCESS_NAME, processName)
         .Param(EVENT_KEY_MODULE_NAME, bundleName)
         .Param(EVENT_KEY_ABILITY_NAME, abilityName)
@@ -327,8 +326,12 @@ void EventReporter::ReportJankFrameApp(JankInfo& info)
         .Param(EVENT_KEY_PAGE_NAME, pageName)
         .Param(EVENT_KEY_SKIPPED_FRAME_TIME, static_cast<uint64_t>(skippedFrameTime))
         .Build();
+    if (!event) {
+        HIVIEW_LOGE("build JANK_FRAME_APP failed");
+        return;
+    }
     XperfEventReporter reporter;
-    reporter.Report(ACE_DOMAIN, event);
+    reporter.Report(*event);
     XPERF_TRACE_SCOPED("JANK_FRAME_APP: skipppedFrameTime=%lld(ms)",
         static_cast<long long>(skippedFrameTime / NS_TO_MS));
 #ifdef RESOURCE_SCHEDULE_SERVICE_ENABLE
@@ -340,14 +343,17 @@ void EventReporter::ReportPageShowMsg(const std::string& pageUrl, const std::str
     const std::string& pageName)
 {
     XperfEventBuilder builder;
-    XperfEvent event = builder.EventName("APP_PAGE_INFO_UPDATE")
-        .EventType(HISYSEVENT_BEHAVIOR)
+    auto event = builder.EventDomain("ACE").EventName("APP_PAGE_INFO_UPDATE").EventType(HISYSEVENT_BEHAVIOR)
         .Param(EVENT_KEY_PAGE_URL, pageUrl)
         .Param(EVENT_KEY_BUNDLE_NAME, bundleName)
         .Param(EVENT_KEY_PAGE_NAME, pageName)
         .Build();
+    if (!event) {
+        HIVIEW_LOGE("build APP_PAGE_INFO_UPDATE failed");
+        return;
+    }
     XperfEventReporter reporter;
-    reporter.Report(ACE_DOMAIN, event);
+    reporter.Report(*event);
 }
 
 void EventReporter::ReportEventComplete(DataBase& data)
@@ -437,8 +443,7 @@ void EventReporter::ReportStatsJankFrame(int64_t startTime, int64_t duration, co
     auto abilityName = baseInfo.abilityName;
     auto pageUrl = baseInfo.pageUrl;
     XperfEventBuilder builder;
-    XperfEvent event = builder.EventName(eventName)
-        .EventType(HISYSEVENT_STATISTIC)
+    auto event = builder.EventDomain("ACE").EventName(eventName).EventType(HISYSEVENT_STATISTIC)
         .Param(EVENT_KEY_STARTTIME, startTime)
         .Param(STATISTIC_DURATION, duration)
         .Param(EVENT_KEY_VERSION_CODE, app_version_code)
@@ -449,8 +454,12 @@ void EventReporter::ReportStatsJankFrame(int64_t startTime, int64_t duration, co
         .Param(EVENT_KEY_JANK_STATS, jank)
         .Param(EVENT_KEY_JANK_STATS_VER, jankStatusVersion)
         .Build();
+    if (!event) {
+        HIVIEW_LOGE("build JANK_STATS_APP failed");
+        return;
+    }
     XperfEventReporter reporter;
-    reporter.Report(ACE_DOMAIN, event);
+    reporter.Report(*event);
 }
 
 void EventReporter::ReportJankFrameFiltered(JankInfo& info)
@@ -466,8 +475,7 @@ void EventReporter::ReportJankFrameFiltered(JankInfo& info)
     const auto& skippedFrameTime = info.skippedFrameTime;
     const auto& windowName = info.windowName;
     XperfEventBuilder builder;
-    XperfEvent event = builder.EventName(eventName)
-        .EventType(HISYSEVENT_BEHAVIOR)
+    auto event = builder.EventDomain("ACE").EventName(eventName).EventType(HISYSEVENT_BEHAVIOR)
         .Param(EVENT_KEY_PROCESS_NAME, processName)
         .Param(EVENT_KEY_MODULE_NAME, bundleName)
         .Param(EVENT_KEY_ABILITY_NAME, abilityName)
@@ -477,8 +485,12 @@ void EventReporter::ReportJankFrameFiltered(JankInfo& info)
         .Param(EVENT_KEY_PAGE_NAME, pageName)
         .Param(EVENT_KEY_SKIPPED_FRAME_TIME, static_cast<uint64_t>(skippedFrameTime))
         .Build();
+    if (!event) {
+        HIVIEW_LOGE("build JANK_FRAME_FILTERED failed");
+        return;
+    }
     XperfEventReporter reporter;
-    reporter.Report(ACE_DOMAIN, event);
+    reporter.Report(*event);
     XPERF_TRACE_SCOPED("JANK_FRAME_FILTERED: skipppedFrameTime=%lld(ms), windowName=%s",
         static_cast<long long>(skippedFrameTime / NS_TO_MS), windowName.c_str());
 }
@@ -500,8 +512,7 @@ void EventReporter::ReportJankFrameUnFiltered(JankInfo& info)
     const auto& sceneTag = info.sceneTag;
     const auto& vsyncTime = info.vsyncTime;
     XperfEventBuilder builder;
-    XperfEvent event = builder.EventName(eventName)
-        .EventType(HISYSEVENT_BEHAVIOR)
+    auto event = builder.EventDomain("ACE").EventName(eventName).EventType(HISYSEVENT_BEHAVIOR)
         .Param(EVENT_KEY_PROCESS_NAME, processName)
         .Param(EVENT_KEY_MODULE_NAME, bundleName)
         .Param(EVENT_KEY_ABILITY_NAME, abilityName)
@@ -515,8 +526,12 @@ void EventReporter::ReportJankFrameUnFiltered(JankInfo& info)
         .Param(EVENT_KEY_SKIPPED_FRAME_TIME, static_cast<uint64_t>(skippedFrameTime))
         .Param(EVENT_KEY_VSYNC_TIME, static_cast<uint64_t>(vsyncTime))
         .Build();
+    if (!event) {
+        HIVIEW_LOGE("build JANK_FRAME_UNFILTERED failed");
+        return;
+    }
     XperfEventReporter reporter;
-    reporter.Report(ACE_DOMAIN, event);
+    reporter.Report(*event);
     XPERF_TRACE_SCOPED("JANK_FRAME_UNFILTERED: skipppedFrameTime=%lld(ms), windowName=%s, filterType=%" PRIu64
         ",vsyncTime=%lld(ns), timestamp=%lld(ns), pageName=%s",
         static_cast<long long>(skippedFrameTime / NS_TO_MS), windowName.c_str(),
@@ -541,8 +556,7 @@ void EventReporter::ReportAppFrameDropToRss(const bool isInteractionJank, const 
 void EventReporter::ReportImageLoadStat(const ImageLoadStat& stat)
 {
     XperfEventBuilder builder;
-    XperfEvent event = builder.EventName("SCROLL_IMAGE_STAT")
-            .EventType(HISYSEVENT_STATISTIC)
+    auto event = builder.EventDomain("PERFORMANCE").EventName("SCROLL_IMAGE_STAT").EventType(HISYSEVENT_STATISTIC)
             .Param(KEY_SCROLL_START_TIME, stat.startTime)
             .Param(KEY_SCROLL_END_TIME, stat.endTime)
             .Param(KEY_TOTAL_NUM, stat.totalNum)
@@ -555,23 +569,30 @@ void EventReporter::ReportImageLoadStat(const ImageLoadStat& stat)
             .Param(EVENT_KEY_PAGE_URL, stat.pageUrl)
             .Param(EVENT_KEY_PAGE_NAME, stat.pageName)
             .Build();
+    if (!event) {
+        HIVIEW_LOGE("build SCROLL_IMAGE_STAT failed");
+        return;
+    }
     XperfEventReporter reporter;
-    reporter.Report(PERFORMANCE_DOMAIN, event);
+    reporter.Report(*event);
 }
 
 void EventReporter::ReportSurfaceInfo(const SurfaceInfo& surface)
 {
     XperfEventBuilder builder;
-    XperfEvent event = builder.EventName("SURFACE_ATTACH")
-        .EventType(HISYSEVENT_BEHAVIOR)
+    auto event = builder.EventDomain("ACE").EventName("SURFACE_ATTACH").EventType(HISYSEVENT_BEHAVIOR)
         .Param(KEY_PID, surface.pid)
         .Param(EVENT_KEY_BUNDLE_NAME, surface.bundleName)
         .Param(EVENT_KEY_UNIQUE_ID, surface.uniqueId)
         .Param(KEY_SURFACE_NAME, surface.surfaceName)
         .Param(KEY_COMPONENT_NAME, surface.componentName)
         .Build();
+    if (!event) {
+        HIVIEW_LOGE("build SURFACE_ATTACH failed");
+        return;
+    }
     XperfEventReporter reporter;
-    reporter.Report(ACE_DOMAIN, event);
+    reporter.Report(*event);
 }
 
 void EventReporter::ReportLoadCompleteEvent(const LoadCompleteInfo& eventInfo)

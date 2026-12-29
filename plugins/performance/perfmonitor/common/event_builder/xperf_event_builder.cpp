@@ -39,6 +39,12 @@ void XperfEventBuilder::SetParamName(HiSysEventParam& param, const char* name)
     }
 }
 
+XperfEventBuilder& XperfEventBuilder::EventDomain(const std::string& domain)
+{
+    this->domainName = domain;
+    return *this;
+}
+
 XperfEventBuilder& XperfEventBuilder::EventName(const std::string& eventName)
 {
     this->evtName = eventName;
@@ -199,15 +205,9 @@ XperfEventBuilder& XperfEventBuilder::Param(const char* name, const std::vector<
     return *this;
 }
 
-XperfEventBuilder& XperfEventBuilder::Param(const char* name, const std::string value)
+XperfEventBuilder& XperfEventBuilder::Param(const char* name, const std::string& value)
 {
-    int len = static_cast<int>(value.length() + 1);
-    char* cStr = new char[len];
-    int ret = strcpy_s(cStr, len, value.c_str());
-    if (ret != 0) {
-        HIVIEW_LOGE("XperfEventBuilder::InsertParam string error, err is %{public}d.", ret);
-    }
-    return this->Param(name, cStr);
+    return this->Param(name, const_cast<char*>(value.c_str()));
 }
 
 XperfEventBuilder& XperfEventBuilder::Param(const char* name, char* value)
@@ -222,25 +222,23 @@ XperfEventBuilder& XperfEventBuilder::Param(const char* name, char* value)
     return *this;
 }
 
-OHOS::HiviewDFX::XperfEvent XperfEventBuilder::Build()
+std::optional<OHOS::HiviewDFX::XperfEvent> XperfEventBuilder::Build()
 {
     if (!Check()) {
-        OHOS::HiviewDFX::XperfEvent defaultEvent;
-        return defaultEvent;
+        return std::nullopt;
     }
-    int size = static_cast<int>(paramList.size());
-    OHOS::HiviewDFX::XperfEvent event(this->evtName, this->evtType, size);
-    for (int i = 0; i < size; i++) {
-        event.params[i] = paramList.at(i);
-    }
+    std::optional<OHOS::HiviewDFX::XperfEvent> event{std::in_place, domainName, evtName, evtType, paramList};
     return event;
 }
 
 bool XperfEventBuilder::Check()
 {
+    if (domainName.empty()) {
+        HIVIEW_LOGE("[XperfEventBuilder::Check] domainName is empty");
+        return false;
+    }
     if (evtName.empty()) {
         HIVIEW_LOGE("[XperfEventBuilder::Check] evtName is empty");
-        Release();
         return false;
     }
     if (paramList.size() == 0) {
@@ -249,17 +247,5 @@ bool XperfEventBuilder::Check()
     }
     return true;
 }
-
-void XperfEventBuilder::Release()
-{
-    HIVIEW_LOGD("[XperfEventBuilder::Release]");
-    for (auto it = paramList.begin(); it != paramList.end(); it++) {
-        if (((*it).t == HISYSEVENT_STRING) && ((*it).v.s != nullptr)) {
-            delete[] (*it).v.s;
-            (*it).v.s = nullptr;
-        }
-    }
-}
-
 }
 }
