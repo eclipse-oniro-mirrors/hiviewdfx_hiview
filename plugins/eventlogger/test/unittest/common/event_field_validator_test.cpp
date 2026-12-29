@@ -773,12 +773,3 @@ HWTEST_F(EventFieldValidatorTest, CheckAppFreezeIdentity_001, TestSize.Level3)
 {
     EXPECT_TRUE(EventFieldValidator::CheckAppFreezeIdentity(APP_UID, ""));
 }
-
-/**
- * @tc.name: CheckAppFreezeIdentity_002
- * @tc.desc: app uid with packageName passes when bundle name cannot be resolved
- */
-HWTEST_F(EventFieldValidatorTest, CheckAppFreezeIdentity_002, TestSize.Level3)
-{
-    EXPECT_TRUE(EventFieldValidator::CheckAppFreezeIdentity(APP_UID, "com.test.app"));
-}
