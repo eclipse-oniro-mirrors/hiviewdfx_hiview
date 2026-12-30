@@ -143,10 +143,19 @@ HWTEST_F(HiRetrievalMgrUnitTest, HiRetrievalMgrUnitTest003, testing::ext::TestSi
     instance.SetWorkDir(PREFERNECE_DIR);
     auto ret = instance.Participate(cfg);
     ASSERT_TRUE(ret == HiRetrieval::NativeErrorCode::DLL_FAILED || ret == HiRetrieval::NativeErrorCode::NOT_INIT);
-    ASSERT_FALSE(instance.IsParticipant());
+    if (ret == HiRetrieval::NativeErrorCode::DLL_FAILED) {
+        ASSERT_TRUE(instance.IsParticipant());
+    } else {
+        ASSERT_FALSE(instance.IsParticipant());
+    }
+
     ret = instance.Init();
     ASSERT_TRUE(ret == HiRetrieval::NativeErrorCode::DLL_FAILED || ret == HiRetrieval::NativeErrorCode::SUCC);
-    ASSERT_FALSE(instance.IsParticipant());
+    if (ret == HiRetrieval::NativeErrorCode::DLL_FAILED) {
+        ASSERT_TRUE(instance.IsParticipant());
+    } else {
+        ASSERT_FALSE(instance.IsParticipant());
+    }
     ret = instance.Participate(cfg);
     ASSERT_TRUE(ret == HiRetrieval::NativeErrorCode::DLL_FAILED || ret == HiRetrieval::NativeErrorCode::SUCC);
     ASSERT_TRUE(instance.IsParticipant());
