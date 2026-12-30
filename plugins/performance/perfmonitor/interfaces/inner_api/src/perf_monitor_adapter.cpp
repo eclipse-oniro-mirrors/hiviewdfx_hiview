@@ -281,3 +281,8 @@ void PerfMonitorAdapter::NotifySplashExitTime(const std::string& bundleName, int
 
 }
 }
+
+extern "C" __attribute__((visibility("default"))) void DFX_SetScrollJankThreshold(int32_t threshold)
+{
+    OHOS::HiviewDFX::PerfMonitorAdapter::GetInstance().SetScrollJankThreshold(threshold);
+}
