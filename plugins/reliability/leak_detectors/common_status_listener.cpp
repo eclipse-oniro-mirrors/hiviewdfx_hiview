@@ -17,6 +17,7 @@
 #include "common_event_manager.h"
 #include "common_event_support.h"
 #include "fault_common.h"
+#include "fault_detector_manager.h"
 #include "notify_leak_compress_common.h"
 #include "native_leak_detector.h"
 #include "fd_orphan_vnode_scan.h"
@@ -38,10 +39,12 @@ void CommonStatusSubscriber::OnReceiveEvent(const EventFwk::CommonEventData &eve
     auto action = eventData.GetWant().GetAction();
     if (action == EventFwk::CommonEventSupport::COMMON_EVENT_SCREEN_ON) {
         HIVIEW_LOGI("screen on");
+        FaultDetectorManager::OnScreenStateChanged(true);
         NotifyLeakCompressCommon::GetInstance().NotifyCommonEvent(EVENT_SCREEN_ON);
     }
     if (action == EventFwk::CommonEventSupport::COMMON_EVENT_SCREEN_OFF) {
         HIVIEW_LOGI("screen off");
+        FaultDetectorManager::OnScreenStateChanged(false);
         NotifyLeakCompressCommon::GetInstance().NotifyCommonEvent(EVENT_SCREEN_OFF);
     }
     if (action == EventFwk::CommonEventSupport::COMMON_EVENT_POWER_CONNECTED) {

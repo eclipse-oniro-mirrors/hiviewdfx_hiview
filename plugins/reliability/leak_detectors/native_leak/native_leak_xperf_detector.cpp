@@ -206,7 +206,7 @@ void NativeLeakXperfDetector::SendSummaryToXperf(const string &appinfo, int appC
         if (!sendResult) {
             HIVIEW_LOGE("PostSyncEventToTarget failed, appCount=%{public}d", appCount);
         } else {
-            HIVIEW_LOGI("PostSyncEventToTarget success, appCount=%{public}d", appCount);
+            HIVIEW_LOGD("PostSyncEventToTarget success, appCount=%{public}d", appCount);
         }
         }, {}, {}, {ffrt::task_attr().name("ffrt_dfr_XperfSendSummary")});
 }
@@ -225,7 +225,7 @@ void NativeLeakXperfDetector::XperfReport()
 
     CollectAllProcessInfo(includeService, appinfo, appCount);
 
-    HIVIEW_LOGI("XperfReport finished, includeService=%{public}d, appCount=%{public}d",
+    HIVIEW_LOGD("XperfReport finished, includeService=%{public}d, appCount=%{public}d",
         static_cast<int>(includeService), appCount);
     if (appCount == 0) {
         return;
@@ -285,7 +285,7 @@ void NativeLeakXperfDetector::CollectAllProcessInfo(bool includeService, string 
         appCount++;
     }
     appinfo = appInfoStream.str();
-    HIVIEW_LOGI("CollectAllProcessInfo scanned=%{public}d, reported=%{public}d, "
+    HIVIEW_LOGD("CollectAllProcessInfo scanned=%{public}d, reported=%{public}d, "
         "skipInvalid=%{public}d, skipAppNotUpdated=%{public}d, "
         "skipServiceNotInCycle=%{public}d, skipServiceLowMem=%{public}d",
         totalScanned, appCount, skipInvalid, skipAppNotUpdated, skipServiceNotInCycle, skipServiceLowMem);
