@@ -63,8 +63,6 @@ void XperfServiceServer::Start()
 
 ErrCode XperfServiceServer::NotifyToXperf(int32_t domainId, int32_t eventId, const std::string& msg)
 {
-    LOGD("XperfServiceServer_NotifyToXperf domainId:%{public}d eventId:%{public}d msg:%{public}s", domainId, eventId,
-        msg.c_str());
     XperfCollieTimer timer("XPerfIPC_NotifyToXperf", XPERF_IPC_XCOLLIE_TIMEOUT);
     XperfService::GetInstance().DispatchMsg(domainId, eventId, msg);
     return ERR_OK;
