@@ -48,3 +48,21 @@ HWTEST_F(EventServerTest, EventServerTest001, TestSize.Level3)
     res = bbox.Close();
     ASSERT_TRUE(res >= 0);
 }
+
+/**
+ * @tc.name: EventServerTest002
+ * @tc.desc: Test constructing socket devices for authenticated channels.
+ * @tc.type: FUNC
+ */
+HWTEST_F(EventServerTest, EventServerTest002, TestSize.Level3)
+{
+    SocketDevice authDevice("hisysevent_auth", 20, true);
+    ASSERT_EQ(authDevice.GetName(), "hisysevent_auth");
+    ASSERT_GT(authDevice.GetEvents(), 0);
+    ASSERT_EQ(authDevice.Close(), 0);
+
+    SocketDevice authFastDevice("hisysevent_auth_fast", 0, true);
+    ASSERT_EQ(authFastDevice.GetName(), "hisysevent_auth_fast");
+    ASSERT_GT(authFastDevice.GetEvents(), 0);
+    ASSERT_EQ(authFastDevice.Close(), 0);
+}

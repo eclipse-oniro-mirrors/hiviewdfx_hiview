@@ -27,6 +27,7 @@ std::string GetSandBoxPath(int32_t uid, const std::string& mainDir, const std::s
 std::string GetApplicationNameById(int32_t uid);
 int32_t GetUidByBundleName(const std::string& bundleName);
 bool IsDebugHap(const int32_t uid);
+bool IsSystemHap(const int32_t uid);
 }
 }
 }

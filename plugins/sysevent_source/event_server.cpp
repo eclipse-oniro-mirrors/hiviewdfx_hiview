@@ -229,7 +229,7 @@ int SocketDevice::ReceiveMsg(std::vector<std::shared_ptr<EventReceiver>> &receiv
             break;
         }
         for (auto receiver = receivers.begin(); receiver != receivers.end(); receiver++) {
-            (*receiver)->HandlerEvent(ConverRawData(buffer));
+            (*receiver)->HandlerEvent(ConverRawData(buffer), authenticated_);
         }
         ++eventCount;
         if (eventCountPerCycle_ != 0 && eventCount >= eventCountPerCycle_) {
@@ -301,7 +301,7 @@ int BBoxDevice::ReceiveMsg(std::vector<std::shared_ptr<EventReceiver>> &receiver
         return -1;
     }
     for (auto receiver = receivers.begin(); receiver != receivers.end(); receiver++) {
-        (*receiver)->HandlerEvent(ConverRawData(buffer));
+        (*receiver)->HandlerEvent(ConverRawData(buffer), false);
     }
     return 0;
 }
@@ -319,8 +319,10 @@ void EventServer::AddDev(std::shared_ptr<DeviceNode> dev)
 int EventServer::OpenDevs()
 {
     constexpr uint8_t eventCountPerCycle = 20; // read 20 events at more, then let cpu time for fast event
-    AddDev(std::make_shared<SocketDevice>("hisysevent", eventCountPerCycle));
-    AddDev(std::make_shared<SocketDevice>("hisysevent_fast", 0));
+    AddDev(std::make_shared<SocketDevice>("hisysevent", eventCountPerCycle, false));
+    AddDev(std::make_shared<SocketDevice>("hisysevent_fast", 0, false));
+    AddDev(std::make_shared<SocketDevice>("hisysevent_auth", eventCountPerCycle, true));
+    AddDev(std::make_shared<SocketDevice>("hisysevent_auth_fast", 0, true));
     AddDev(std::make_shared<BBoxDevice>());
     if (devs_.empty()) {
         HIVIEW_LOGE("can not open any device");

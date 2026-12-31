@@ -27,6 +27,7 @@ constexpr char TEST_MAIN_DIR[] = "base";
 constexpr char TEST_SUB_DIR[] = "cache";
 constexpr char TEST_PATH_HOLDER[] = "com.test.demo";
 constexpr char EMPTY_STRING[] = "";
+constexpr char SYSTEM_APP_BUNDLE_NAME[] = "com.ohos.sceneboard";
 }
 
 void BundleUtilTest::SetUpTestCase()
@@ -224,6 +225,28 @@ HWTEST_F(BundleUtilTest, BundleUtilTest014, testing::ext::TestSize.Level3)
     
     ASSERT_TRUE(result1.find("/data/app/el2/100/") != std::string::npos);
     ASSERT_TRUE(result2.find("/data/app/el2/100/") != std::string::npos);
+}
+
+/**
+ * @tc.name: BundleUtilTest015
+ * @tc.desc: Test IsSystemHap with the uid queried from a system bundle name
+ * @tc.type: FUNC
+ */
+HWTEST_F(BundleUtilTest, BundleUtilTest015, testing::ext::TestSize.Level3)
+{
+    int32_t uid = BundleUtil::GetUidByBundleName(SYSTEM_APP_BUNDLE_NAME);
+    ASSERT_GT(uid, 0);
+    ASSERT_TRUE(BundleUtil::IsSystemHap(uid));
+}
+
+/**
+ * @tc.name: BundleUtilTest016
+ * @tc.desc: Test IsSystemHap with invalid uid
+ * @tc.type: FUNC
+ */
+HWTEST_F(BundleUtilTest, BundleUtilTest016, testing::ext::TestSize.Level3)
+{
+    ASSERT_FALSE(BundleUtil::IsSystemHap(INVALID_UID));
 }
 } // namespace HiviewDFX
 } // namespace OHOS

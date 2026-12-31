@@ -15,6 +15,7 @@
 
 #include "sysevent_source.h"
 
+#include "bundle_util.h"
 #include "event_json_parser.h"
 #include "hiview_logger.h"
 #include "hiview_platform.h"
@@ -62,7 +63,7 @@ bool PublishEventToDefaultPipeline(const std::map<std::string, std::shared_ptr<P
 }
 }
 
-void SysEventReceiver::HandlerEvent(std::shared_ptr<EventRaw::RawData> rawData)
+void SysEventReceiver::HandlerEvent(std::shared_ptr<EventRaw::RawData> rawData, bool authenticated)
 {
     if (rawData == nullptr || rawData->GetData() == nullptr) {
         HIVIEW_LOGW("raw data of sys event is null");
@@ -70,7 +71,7 @@ void SysEventReceiver::HandlerEvent(std::shared_ptr<EventRaw::RawData> rawData)
     }
     auto event = std::make_shared<SysEvent>("SysEventSource",
         static_cast<PipelineEventProducer*>(&eventSource), rawData);
-    eventSource.HandlerEvent(event);
+    eventSource.HandlerEvent(event, authenticated);
 }
 
 void SysEventSource::OnLoad()
@@ -112,14 +113,32 @@ void SysEventSource::PauseDispatch(std::weak_ptr<Plugin> plugin)
     }
 }
 
-void SysEventSource::HandlerEvent(std::shared_ptr<SysEvent> event)
+void SysEventSource::HandlerEvent(std::shared_ptr<SysEvent> event, bool authenticated)
 {
     if (event == nullptr) {
         HIVIEW_LOGW("invalid sys event");
         return;
     }
-    if (event->GetUid() < SYS_APP_UID_THRESHOLD) {
+    int32_t uid = event->GetUid();
+    if (uid < SYS_APP_UID_THRESHOLD) {
         PublishPipelineEvent(event);
+        return;
+    }
+    if (authenticated) {
+        bool isSystemApp = false;
+        auto iter = systemUidMap_.find(uid);
+        if (iter != systemUidMap_.end()) {
+            isSystemApp = (iter->second == 1);
+        } else {
+            isSystemApp = BundleUtil::IsSystemHap(uid);
+            systemUidMap_[uid] = isSystemApp;
+        }
+        if (isSystemApp) {
+            PublishPipelineEvent(event);
+            return;
+        }
+        HIVIEW_LOGD("reject non-system authenticated event, uid=%{public}" PRId32
+            "domain=%{public}s, name=%{public}s", uid, event->domain_.c_str(), event->eventName_.c_str());
         return;
     }
     uint8_t action = EventJsonParser::GetInstance()->GetActionByDomainAndName(event->domain_, event->eventName_);
