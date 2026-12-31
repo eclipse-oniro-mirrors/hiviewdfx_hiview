@@ -311,8 +311,11 @@ void AppLaunchAvoidScene::StopRecord(const SceneType& sType)
     if (type != sType) {
         return;
     }
-    if (status && !(status = IsInAvoidStatus())) {
-        HIVIEW_LOGI("APP_LAUNCH_AVOID window end");
+    if (status) {
+        status = IsInAvoidStatus();
+        if (!status) {
+            HIVIEW_LOGI("APP_LAUNCH_AVOID window end");
+        }
     }
 }
 
@@ -353,8 +356,11 @@ void TransitionAvoidScene::StopRecord(const SceneType& sType)
     if (type != sType) {
         return;
     }
-    if (status && !(status = IsInAvoidStatus())) {
-        HIVIEW_LOGI("TRANSITION_AVOID window end");
+    if (status) {
+        status = IsInAvoidStatus();
+        if (!status) {
+            HIVIEW_LOGI("TRANSITION_AVOID window end");
+        }
     }
 }
 
